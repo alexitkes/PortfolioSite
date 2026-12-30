@@ -41,6 +41,7 @@ class Profile(db.Model):
     phone = db.Column(db.String(60), default='')
     telegram = db.Column(db.String(120), default='')
     github = db.Column(db.String(255), default='')
+    avatar = db.Column(db.String(255), default='')
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     @staticmethod

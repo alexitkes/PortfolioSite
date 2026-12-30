@@ -8,10 +8,32 @@
 
 <div class="card border-0 shadow-sm">
     <div class="card-body p-4">
-        <form method="post" novalidate>
+        <form method="post" enctype="multipart/form-data" novalidate>
             {{ form.hidden_tag() }}
 
             <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label fw-semibold">{{ form.avatar.label.text }}</label>
+                    <div class="d-flex align-items-center gap-3">
+                        {% if profile.avatar %}
+                            <img src="{{ url_for('main.media', filename='uploads/' ~ profile.avatar) }}"
+                                 class="rounded-circle border" style="width: 84px; height: 84px; object-fit: cover;" alt="Аватар">
+                        {% else %}
+                            <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center"
+                                 style="width: 84px; height: 84px;">
+                                <i class="bi bi-person text-secondary fs-2"></i>
+                            </div>
+                        {% endif %}
+                        <div class="flex-grow-1">
+                            {{ form.avatar(class="form-control" + (" is-invalid" if form.avatar.errors else ""), accept="image/*") }}
+                            <div class="form-text">Квадратное изображение смотрится лучше. Форматы: png, jpg, gif, webp.</div>
+                            {% for error in form.avatar.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
                 <div class="col-md-6">
                     {{ form.full_name.label(class="form-label fw-semibold") }}
                     {{ form.full_name(class="form-control") }}

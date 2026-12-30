@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Личный бренд фрилансера{% endblock %}</title>
+    <title>{% block title %}Портфолио{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
@@ -12,7 +12,7 @@
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
     <div class="container">
         <a class="navbar-brand fw-semibold" href="{{ url_for('main.index') }}">
-            <i class="bi bi-person-badge me-1"></i>{{ profile.full_name or 'Личный бренд' }}
+            <i class="bi bi-person-badge me-1"></i>{{ profile.full_name or 'Портфолио' }}
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                 aria-controls="mainNav" aria-expanded="false" aria-label="Меню">
@@ -51,7 +51,7 @@
 
 <footer class="bg-dark text-white-50 py-4 mt-5">
     <div class="container d-flex flex-wrap justify-content-between gap-2">
-        <span>&copy; {{ profile.full_name or 'Личный бренд фрилансера' }}. Все права защищены.</span>
+        <span>&copy; {{ profile.full_name or 'Портфолио' }}. Все права защищены.</span>
         <span>Сайт на Flask + Bootstrap</span>
     </div>
 </footer>

@@ -138,9 +138,40 @@ def dashboard():
 @login_required
 def profile():
     profile_obj = Profile.get_solo()
-    form = ProfileForm(obj=profile_obj)
+    form = ProfileForm()
+    # Не привязываем форму к объекту целиком: иначе имя файла аватара
+    # попадёт в поле загрузки. Текстовые поля заполняем вручную.
+    if not form.is_submitted():
+        form.full_name.data = profile_obj.full_name
+        form.headline.data = profile_obj.headline
+        form.niche.data = profile_obj.niche
+        form.benefit.data = profile_obj.benefit
+        form.about.data = profile_obj.about
+        form.email.data = profile_obj.email
+        form.phone.data = profile_obj.phone
+        form.telegram.data = profile_obj.telegram
+        form.github.data = profile_obj.github
+
     if form.validate_on_submit():
-        form.populate_obj(profile_obj)
+        profile_obj.full_name = form.full_name.data or ''
+        profile_obj.headline = form.headline.data or ''
+        profile_obj.niche = form.niche.data or ''
+        profile_obj.benefit = form.benefit.data or ''
+        profile_obj.about = form.about.data or ''
+        profile_obj.email = form.email.data or ''
+        profile_obj.phone = form.phone.data or ''
+        profile_obj.telegram = form.telegram.data or ''
+        profile_obj.github = form.github.data or ''
+
+        avatar = form.avatar.data
+        if isinstance(avatar, FileStorage) and avatar.filename:
+            if _allowed_file(avatar.filename):
+                if profile_obj.avatar:
+                    _remove_screenshot_file(profile_obj.avatar)
+                profile_obj.avatar = _save_screenshot(avatar)
+            else:
+                flash('Аватар: допустимы только изображения.', 'danger')
+
         db.session.commit()
         flash('Данные главной страницы сохранены.', 'success')
         return redirect(url_for('admin.profile'))

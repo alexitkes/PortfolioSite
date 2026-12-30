@@ -2,6 +2,7 @@ import os
 
 import click
 from flask import Flask
+from sqlalchemy import inspect, text
 
 from config import Config
 from extensions import csrf, db, login_manager
@@ -11,6 +12,20 @@ def _ensure_database(app: Flask) -> None:
     """Создаёт таблицы базы данных, если они ещё не существуют."""
     with app.app_context():
         db.create_all()
+
+
+def _run_light_migrations(app: Flask) -> None:
+    """Добавляет недостающие колонки в уже существующую БД (без Alembic)."""
+    with app.app_context():
+        inspector = inspect(db.engine)
+        if 'profile' not in inspector.get_table_names():
+            return
+        columns = {column['name'] for column in inspector.get_columns('profile')}
+        if 'avatar' not in columns:
+            with db.engine.begin() as conn:
+                conn.execute(
+                    text("ALTER TABLE profile ADD COLUMN avatar VARCHAR(255) DEFAULT ''")
+                )
 
 
 def create_app(config_class: type = Config) -> Flask:
@@ -49,8 +64,9 @@ def create_app(config_class: type = Config) -> Flask:
         return {'profile': Profile.get_solo()}
 
     # Автоматически создаём базу данных при старте приложения,
-    # если она ещё не существует.
+    # если она ещё не существует, и дополняем её недостающими колонками.
     _ensure_database(app)
+    _run_light_migrations(app)
 
     _register_cli(app)
     return app

@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from flask_wtf.file import FileAllowed, MultipleFileField
+from flask_wtf.file import FileAllowed, FileField, MultipleFileField
 from wtforms import (
     BooleanField,
     PasswordField,
@@ -29,6 +29,10 @@ class ProfileForm(FlaskForm):
     phone = StringField('Телефон', validators=[Optional(), Length(max=60)])
     telegram = StringField('Telegram', validators=[Optional(), Length(max=120)])
     github = StringField('Ссылка на GitHub / портфолио', validators=[Optional(), Length(max=255)])
+    avatar = FileField(
+        'Аватар',
+        validators=[Optional(), FileAllowed(IMAGE_EXTENSIONS, 'Только изображения!')],
+    )
     submit = SubmitField('Сохранить')
 
 
