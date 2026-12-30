@@ -124,7 +124,7 @@
                     <div class="card-body d-flex flex-column p-4">
                         <h5 class="card-title fw-bold">{{ project.title }}</h5>
                         {% if project.description %}
-                            <p class="card-text text-secondary">{{ project.description }}</p>
+                            <div class="card-text text-secondary text-paragraphs">{{ project.description | paragraphs }}</div>
                         {% endif %}
                         <div class="mt-auto d-flex flex-wrap gap-2 pt-2">
                             {% if project.repo_url %}

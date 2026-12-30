@@ -1,7 +1,10 @@
+import html
 import os
+import re
 
 import click
 from flask import Flask
+from markupsafe import Markup
 from sqlalchemy import inspect, text
 
 from config import Config
@@ -26,6 +29,27 @@ def _run_light_migrations(app: Flask) -> None:
                 conn.execute(
                     text("ALTER TABLE profile ADD COLUMN avatar VARCHAR(255) DEFAULT ''")
                 )
+
+
+def _format_paragraphs(text: str) -> Markup:
+    """Форматирует многострочный текст для вывода в HTML.
+
+    Одинарные переводы строк превращаются в ``<br>``, а пустые строки
+    (два перевода строки подряд) — в отдельный абзац с вертикальным отступом.
+    Текст предварительно экранируется, поэтому HTML-инъекция невозможна.
+    """
+    if not text:
+        return Markup('')
+    normalized = text.replace('\r\n', '\n').replace('\r', '\n')
+    escaped = html.escape(normalized)
+    blocks = re.split(r'\n[ \t]*\n', escaped)
+    parts = []
+    for block in blocks:
+        block = block.strip('\n')
+        if not block.strip():
+            continue
+        parts.append('<p>' + block.replace('\n', '<br>') + '</p>')
+    return Markup(''.join(parts))
 
 
 def create_app(config_class: type = Config) -> Flask:
@@ -62,6 +86,9 @@ def create_app(config_class: type = Config) -> Flask:
     def inject_globals():
         """Делает профиль доступным во всех шаблонах (навбар, футер)."""
         return {'profile': Profile.get_solo()}
+
+    # Фильтр для форматирования многострочного текста (описания проектов)
+    app.jinja_env.filters['paragraphs'] = _format_paragraphs
 
     # Автоматически создаём базу данных при старте приложения,
     # если она ещё не существует, и дополняем её недостающими колонками.

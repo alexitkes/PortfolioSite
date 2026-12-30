@@ -27,7 +27,7 @@
     </div>
 
     {% if project.description %}
-        <p class="lead text-secondary mb-5">{{ project.description }}</p>
+        <div class="lead text-secondary mb-5 text-paragraphs">{{ project.description | paragraphs }}</div>
     {% endif %}
 
     {% if project.screenshots %}
