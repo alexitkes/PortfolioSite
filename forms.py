@@ -7,7 +7,7 @@ from wtforms import (
     SubmitField,
     TextAreaField,
 )
-from wtforms.validators import DataRequired, Length, Optional, URL
+from wtforms.validators import DataRequired, Email, Length, Optional, URL
 
 
 IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']
@@ -65,3 +65,14 @@ class DeleteForm(FlaskForm):
     """Пустая форма для защиты POST-запросов удаления CSRF-токеном."""
 
     submit = SubmitField('Удалить')
+
+
+class ContactForm(FlaskForm):
+    """Форма обратной связи."""
+
+    name = StringField('Ваше имя', validators=[DataRequired(), Length(max=120)])
+    email = StringField('Email', validators=[DataRequired(), Email(), Length(max=120)])
+    phone = StringField('Телефон', validators=[DataRequired(), Length(max=60)])
+    subject = StringField('Заголовок', validators=[DataRequired(), Length(max=200)])
+    body = TextAreaField('Сообщение', validators=[DataRequired()])
+    submit = SubmitField('Отправить сообщение')

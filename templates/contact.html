@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Обратная связь{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <h1 class="fw-bold mb-2">Обратная связь</h1>
+            <p class="text-secondary mb-4">Заполните форму — я свяжусь с вами в ближайшее время.</p>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <form method="post" novalidate>
+                        {{ form.hidden_tag() }}
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                {{ form.name.label(class="form-label fw-semibold") }} <span class="text-danger">*</span>
+                                {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else ""), placeholder="Как к вам обращаться") }}
+                                {% for error in form.name.errors %}
+                                    <div class="invalid-feedback">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.email.label(class="form-label fw-semibold") }} <span class="text-danger">*</span>
+                                {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="you@example.com") }}
+                                {% for error in form.email.errors %}
+                                    <div class="invalid-feedback">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.phone.label(class="form-label fw-semibold") }} <span class="text-danger">*</span>
+                                {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="+7 900 000-00-00") }}
+                                {% for error in form.phone.errors %}
+                                    <div class="invalid-feedback">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.subject.label(class="form-label fw-semibold") }} <span class="text-danger">*</span>
+                                {{ form.subject(class="form-control" + (" is-invalid" if form.subject.errors else ""), placeholder="Тема сообщения") }}
+                                {% for error in form.subject.errors %}
+                                    <div class="invalid-feedback">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="col-12">
+                                {{ form.body.label(class="form-label fw-semibold") }} <span class="text-danger">*</span>
+                                {{ form.body(class="form-control" + (" is-invalid" if form.body.errors else ""), rows="6", placeholder="Текст сообщения") }}
+                                {% for error in form.body.errors %}
+                                    <div class="invalid-feedback">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-flex align-items-center gap-3">
+                            {{ form.submit(class="btn btn-info text-dark fw-semibold") }}
+                            <span class="text-secondary small">Поля со звёздочкой обязательны.</span>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

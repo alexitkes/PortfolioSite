@@ -3,7 +3,7 @@ import os
 import re
 
 import click
-from flask import Flask
+from flask import Flask, request
 from markupsafe import Markup
 from sqlalchemy import inspect, text
 
@@ -84,8 +84,13 @@ def create_app(config_class: type = Config) -> Flask:
 
     @app.context_processor
     def inject_globals():
-        """Делает профиль доступным во всех шаблонах (навбар, футер)."""
-        return {'profile': Profile.get_solo()}
+        """Делает профиль и счётчик непрочитанных сообщений доступными в шаблонах."""
+        from models import Message
+
+        unread = 0
+        if request.path.startswith('/admin'):
+            unread = Message.query.filter_by(is_read=False).count()
+        return {'profile': Profile.get_solo(), 'unread_messages': unread}
 
     # Фильтр для форматирования многострочного текста (описания проектов)
     app.jinja_env.filters['paragraphs'] = _format_paragraphs

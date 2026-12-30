@@ -2,11 +2,16 @@ from flask import (
     Blueprint,
     abort,
     current_app,
+    flash,
+    redirect,
     render_template,
     send_from_directory,
+    url_for,
 )
 
-from models import Profile, Project, Specialization
+from extensions import db
+from forms import ContactForm
+from models import Message, Profile, Project, Specialization
 
 main_bp = Blueprint('main', __name__)
 
@@ -44,6 +49,25 @@ def project_detail(project_id):
 def media(filename):
     """Отдаёт загруженные медиафайлы (скриншоты) из папки media/."""
     return send_from_directory(current_app.config['MEDIA_FOLDER'], filename)
+
+
+@main_bp.route('/contact', methods=['GET', 'POST'])
+def contact():
+    """Страница обратной связи: форма отправки сообщения."""
+    form = ContactForm()
+    if form.validate_on_submit():
+        message = Message(
+            name=form.name.data.strip(),
+            email=form.email.data.strip(),
+            phone=form.phone.data.strip(),
+            subject=form.subject.data.strip(),
+            body=form.body.data.strip(),
+        )
+        db.session.add(message)
+        db.session.commit()
+        flash('Спасибо! Ваше сообщение отправлено. Я свяжусь с вами.', 'success')
+        return redirect(url_for('main.contact'))
+    return render_template('contact.html', form=form)
 
 
 @main_bp.app_errorhandler(404)

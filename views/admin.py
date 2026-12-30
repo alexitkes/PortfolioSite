@@ -1,5 +1,6 @@
 import os
 import uuid
+from datetime import datetime
 
 from flask import (
     Blueprint,
@@ -16,7 +17,7 @@ from werkzeug.utils import secure_filename
 
 from extensions import db
 from forms import DeleteForm, LoginForm, ProfileForm, ProjectForm, SpecializationForm
-from models import Profile, Project, Screenshot, Specialization, User
+from models import Message, Profile, Project, Screenshot, Specialization, User
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -127,6 +128,7 @@ def dashboard():
         'specializations': Specialization.query.count(),
         'projects': Project.query.count(),
         'screenshots': Screenshot.query.count(),
+        'unread_messages': Message.query.filter_by(is_read=False).count(),
     }
     return render_template('admin/dashboard.html', stats=stats)
 
@@ -341,3 +343,78 @@ def screenshot_delete(shot_id):
     else:
         flash('Не удалось удалить скриншот.', 'danger')
     return redirect(url_for('admin.project_edit', project_id=project_id))
+
+
+# --------------------------------------------------------------------------- #
+# Сообщения обратной связи
+# --------------------------------------------------------------------------- #
+@admin_bp.route('/messages')
+@login_required
+def messages():
+    """Список сообщений: непросмотренные или просмотренные."""
+    status = request.args.get('status', 'unread')
+    if status not in ('unread', 'read'):
+        status = 'unread'
+
+    query = Message.query
+    if status == 'read':
+        query = query.filter_by(is_read=True)
+    else:
+        query = query.filter_by(is_read=False)
+
+    items = query.order_by(Message.created_at.desc()).all()
+    return render_template(
+        'admin/messages.html',
+        items=items,
+        status=status,
+        unread_count=Message.query.filter_by(is_read=False).count(),
+        read_count=Message.query.filter_by(is_read=True).count(),
+        delete_form=DeleteForm(),
+    )
+
+
+@admin_bp.route('/messages/<int:message_id>')
+@login_required
+def message_detail(message_id):
+    """Просмотр сообщения. При открытии помечается как просмотренное."""
+    message = Message.query.get_or_404(message_id)
+    if not message.is_read:
+        message.is_read = True
+        message.read_at = datetime.utcnow()
+        db.session.commit()
+    return render_template(
+        'admin/message_detail.html',
+        message=message,
+        delete_form=DeleteForm(),
+    )
+
+
+@admin_bp.route('/messages/<int:message_id>/toggle', methods=['POST'])
+@login_required
+def message_toggle(message_id):
+    """Переключает статус «просмотрено/не просмотрено»."""
+    form = DeleteForm()
+    if form.validate_on_submit():
+        message = Message.query.get_or_404(message_id)
+        message.is_read = not message.is_read
+        message.read_at = datetime.utcnow() if message.is_read else None
+        db.session.commit()
+        flash('Статус сообщения обновлён.', 'success')
+    else:
+        flash('Не удалось изменить статус сообщения.', 'danger')
+    return redirect(request.referrer or url_for('admin.messages'))
+
+
+@admin_bp.route('/messages/<int:message_id>/delete', methods=['POST'])
+@login_required
+def message_delete(message_id):
+    """Удаляет сообщение."""
+    form = DeleteForm()
+    if form.validate_on_submit():
+        message = Message.query.get_or_404(message_id)
+        db.session.delete(message)
+        db.session.commit()
+        flash('Сообщение удалено.', 'success')
+    else:
+        flash('Не удалось удалить сообщение.', 'danger')
+    return redirect(url_for('admin.messages', status=request.args.get('status', 'unread')))
