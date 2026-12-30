@@ -1,0 +1,68 @@
+{% extends 'admin/base.html' %}
+{% block title %}Главная страница — Админ-панель{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold mb-0">Данные главной страницы</h1>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    {{ form.full_name.label(class="form-label fw-semibold") }}
+                    {{ form.full_name(class="form-control") }}
+                </div>
+                <div class="col-md-6">
+                    {{ form.headline.label(class="form-label fw-semibold") }}
+                    {{ form.headline(class="form-control") }}
+                </div>
+
+                <div class="col-12">
+                    {{ form.niche.label(class="form-label fw-semibold") }}
+                    {{ form.niche(class="form-control", rows="2", placeholder="Например: веб-разработка для малого бизнеса") }}
+                    <div class="form-text">Ниша отображается как ключевой бейдж на главной странице.</div>
+                </div>
+
+                <div class="col-12">
+                    {{ form.benefit.label(class="form-label fw-semibold") }}
+                    {{ form.benefit(class="form-control", rows="3", placeholder="Какую пользу вы приносите клиенту") }}
+                </div>
+
+                <div class="col-12">
+                    {{ form.about.label(class="form-label fw-semibold") }}
+                    {{ form.about(class="form-control", rows="3") }}
+                </div>
+
+                <div class="col-md-6">
+                    {{ form.email.label(class="form-label fw-semibold") }}
+                    {{ form.email(class="form-control") }}
+                </div>
+                <div class="col-md-6">
+                    {{ form.phone.label(class="form-label fw-semibold") }}
+                    {{ form.phone(class="form-control") }}
+                </div>
+                <div class="col-md-6">
+                    {{ form.telegram.label(class="form-label fw-semibold") }}
+                    {{ form.telegram(class="form-control", placeholder="@username") }}
+                </div>
+                <div class="col-md-6">
+                    {{ form.github.label(class="form-label fw-semibold") }}
+                    {{ form.github(class="form-control") }}
+                </div>
+            </div>
+
+            <hr class="my-4">
+            <button type="submit" class="btn btn-info text-dark fw-semibold">
+                <i class="bi bi-check2 me-1"></i>Сохранить
+            </button>
+            <a href="{{ url_for('main.index') }}" target="_blank" rel="noopener" class="btn btn-outline-secondary">
+                <i class="bi bi-eye me-1"></i>Посмотреть на сайте
+            </a>
+        </form>
+    </div>
+</div>
+{% endblock %}

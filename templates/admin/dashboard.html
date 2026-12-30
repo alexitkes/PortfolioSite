@@ -1,0 +1,65 @@
+{% extends 'admin/base.html' %}
+{% block title %}Обзор — Админ-панель{% endblock %}
+
+{% block content %}
+<h1 class="h3 fw-bold mb-4">Обзор</h1>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="spec-icon rounded-circle d-inline-flex align-items-center justify-content-center">
+                    <i class="bi bi-star fs-4"></i>
+                </span>
+                <div>
+                    <div class="display-6 fw-bold">{{ stats.specializations }}</div>
+                    <div class="text-secondary">Специализаций</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="spec-icon rounded-circle d-inline-flex align-items-center justify-content-center">
+                    <i class="bi bi-kanban fs-4"></i>
+                </span>
+                <div>
+                    <div class="display-6 fw-bold">{{ stats.projects }}</div>
+                    <div class="text-secondary">Проектов</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="spec-icon rounded-circle d-inline-flex align-items-center justify-content-center">
+                    <i class="bi bi-images fs-4"></i>
+                </span>
+                <div>
+                    <div class="display-6 fw-bold">{{ stats.screenshots }}</div>
+                    <div class="text-secondary">Скриншотов</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <h5 class="fw-bold mb-3">Быстрые действия</h5>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-info text-dark" href="{{ url_for('admin.profile') }}">
+                <i class="bi bi-person-lines-fill me-1"></i>Редактировать главную страницу
+            </a>
+            <a class="btn btn-outline-dark" href="{{ url_for('admin.specialization_new') }}">
+                <i class="bi bi-plus-lg me-1"></i>Добавить специализацию
+            </a>
+            <a class="btn btn-outline-dark" href="{{ url_for('admin.project_new') }}">
+                <i class="bi bi-plus-lg me-1"></i>Добавить проект
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

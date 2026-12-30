@@ -1,0 +1,145 @@
+import os
+
+import click
+from flask import Flask
+
+from config import Config
+from extensions import csrf, db, login_manager
+
+
+def create_app(config_class: type = Config) -> Flask:
+    app = Flask(__name__)
+    app.config.from_object(config_class)
+
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+    # Инициализация расширений
+    db.init_app(app)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+
+    login_manager.login_view = 'admin.login'
+    login_manager.login_message = 'Для доступа к админ-панели необходимо войти.'
+    login_manager.login_message_category = 'warning'
+
+    from models import User
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return db.session.get(User, int(user_id))
+
+    # Blueprint-ы
+    from views.admin import admin_bp
+    from views.main import main_bp
+
+    app.register_blueprint(main_bp)
+    app.register_blueprint(admin_bp, url_prefix='/admin')
+
+    from models import Profile
+
+    @app.context_processor
+    def inject_globals():
+        """Делает профиль доступным во всех шаблонах (навбар, футер)."""
+        return {'profile': Profile.get_solo()}
+
+    _register_cli(app)
+    return app
+
+
+def _register_cli(app: Flask) -> None:
+    """Регистрирует CLI-команды для управления базой данных."""
+
+    @app.cli.command('init-db')
+    def init_db():
+        """Создаёт все таблицы базы данных."""
+        db.create_all()
+        click.echo('База данных инициализирована.')
+
+    @app.cli.command('create-admin')
+    @click.option('--username', prompt=True, help='Логин администратора')
+    @click.option(
+        '--password',
+        prompt=True,
+        hide_input=True,
+        confirmation_prompt=True,
+        help='Пароль администратора',
+    )
+    def create_admin(username, password):
+        """Создаёт или обновляет администратора."""
+        from models import User
+
+        user = User.query.filter_by(username=username).first()
+        if user is None:
+            user = User(username=username)
+            db.session.add(user)
+        user.set_password(password)
+        db.session.commit()
+        click.echo(f'Администратор «{username}» сохранён.')
+
+    @app.cli.command('seed')
+    def seed():
+        """Наполняет базу демонстрационными данными."""
+        from models import Profile, Project, Specialization
+
+        profile = Profile.get_solo()
+        if not profile.niche:
+            profile.full_name = 'Иван Фрилансер'
+            profile.headline = 'Full-stack разработчик и технический консультант'
+            profile.niche = 'Разработка веб-приложений и автоматизация для малого бизнеса'
+            profile.benefit = (
+                'Помогаю бизнесу запускать продукты быстрее: беру на себя '
+                'проектирование, разработку и поддержку, экономя ваше время и бюджет.'
+            )
+            profile.about = 'Более 5 лет создаю веб-сервисы на Python и JavaScript.'
+            profile.email = 'hello@example.com'
+            profile.telegram = '@freelancer'
+            profile.github = 'https://github.com/example'
+
+        if Specialization.query.count() == 0:
+            db.session.add_all([
+                Specialization(
+                    name='Веб-разработка на Python/Flask',
+                    description='Создание серверных приложений, API и админ-панелей.',
+                    is_primary=True,
+                    position=0,
+                ),
+                Specialization(
+                    name='Frontend на Bootstrap',
+                    description='Адаптивная вёрстка и интерактивные интерфейсы.',
+                    is_primary=False,
+                    position=1,
+                ),
+                Specialization(
+                    name='Интеграции и автоматизация',
+                    description='Подключение внешних сервисов, парсеры, скрипты.',
+                    is_primary=False,
+                    position=2,
+                ),
+            ])
+
+        if Project.query.count() == 0:
+            db.session.add_all([
+                Project(
+                    title='Портфолио-сайт фрилансера',
+                    description='Сайт-визитка с бэкендом на Flask и админ-панелью.',
+                    repo_url='https://github.com/example/portfolio',
+                    site_url='https://example.com',
+                    position=0,
+                ),
+                Project(
+                    title='Телеграм-бот для записи клиентов',
+                    description='Бот с интеграцией Google Calendar и напоминаниями.',
+                    repo_url='https://gitlab.com/example/booking-bot',
+                    position=1,
+                ),
+            ])
+
+        db.session.commit()
+        click.echo('Демонстрационные данные добавлены.')
+
+
+app = create_app()
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
