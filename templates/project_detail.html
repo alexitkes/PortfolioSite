@@ -35,8 +35,8 @@
         <div id="gallery" class="row g-3">
             {% for shot in project.screenshots %}
             <div class="col-md-6">
-                <a href="{{ url_for('static', filename='uploads/' ~ shot.filename) }}" target="_blank" rel="noopener">
-                    <img src="{{ url_for('static', filename='uploads/' ~ shot.filename) }}"
+                <a href="{{ url_for('main.media', filename='uploads/' ~ shot.filename) }}" target="_blank" rel="noopener">
+                    <img src="{{ url_for('main.media', filename='uploads/' ~ shot.filename) }}"
                          class="img-fluid rounded shadow-sm w-100" alt="{{ shot.caption or project.title }}">
                 </a>
                 {% if shot.caption %}

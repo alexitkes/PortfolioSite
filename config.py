@@ -14,8 +14,9 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Загрузка скриншотов
-    UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads')
+    # Медиафайлы (скриншоты проектов)
+    MEDIA_FOLDER = os.path.join(BASE_DIR, 'media')
+    UPLOAD_FOLDER = os.path.join(MEDIA_FOLDER, 'uploads')
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'}
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 МБ на запрос
 

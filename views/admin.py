@@ -11,6 +11,7 @@ from flask import (
     url_for,
 )
 from flask_login import current_user, login_required, login_user, logout_user
+from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
 from extensions import db
@@ -48,10 +49,19 @@ def _remove_screenshot_file(filename: str) -> None:
 
 
 def _store_screenshots(project: Project, files) -> None:
-    """Добавляет загруженные скриншоты к проекту."""
+    """Добавляет загруженные скриншоты к проекту.
+
+    Обрабатываются только реальные загруженные файлы (``FileStorage``), чтобы
+    привязка формы к объекту не приводила к попытке сохранить уже
+    существующие записи ``Screenshot``.
+    """
     position = len(project.screenshots)
     for storage in files or []:
-        if storage and storage.filename and _allowed_file(storage.filename):
+        if (
+            isinstance(storage, FileStorage)
+            and storage.filename
+            and _allowed_file(storage.filename)
+        ):
             filename = _save_screenshot(storage)
             project.screenshots.append(Screenshot(filename=filename, position=position))
             position += 1
@@ -170,7 +180,7 @@ def specialization_new():
         db.session.add(spec)
         db.session.commit()
         _ensure_primary()
-        flash('Специализация добавлена.', 'success')
+        flash('Навык добавлен.', 'success')
         return redirect(url_for('admin.specializations'))
     return render_template('admin/specialization_form.html', form=form, spec=None)
 
@@ -188,7 +198,7 @@ def specialization_edit(spec_id):
             _clear_primary(except_id=spec.id)
         db.session.commit()
         _ensure_primary()
-        flash('Специализация обновлена.', 'success')
+        flash('Навык обновлён.', 'success')
         return redirect(url_for('admin.specializations'))
     return render_template('admin/specialization_form.html', form=form, spec=spec)
 
@@ -202,9 +212,9 @@ def specialization_delete(spec_id):
         db.session.delete(spec)
         db.session.commit()
         _ensure_primary()
-        flash('Специализация удалена.', 'success')
+        flash('Навык удалён.', 'success')
     else:
-        flash('Не удалось удалить специализацию.', 'danger')
+        flash('Не удалось удалить навык.', 'danger')
     return redirect(url_for('admin.specializations'))
 
 
@@ -250,7 +260,14 @@ def project_new():
 @login_required
 def project_edit(project_id):
     project = Project.query.get_or_404(project_id)
-    form = ProjectForm(obj=project)
+    form = ProjectForm()
+    # Не привязываем форму к объекту целиком: иначе список существующих
+    # скриншотов попадёт в поле загрузки файлов. Заполняем поля вручную.
+    if not form.is_submitted():
+        form.title.data = project.title
+        form.description.data = project.description
+        form.repo_url.data = project.repo_url
+        form.site_url.data = project.site_url
     if form.validate_on_submit():
         project.title = form.title.data.strip()
         project.description = form.description.data or ''

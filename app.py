@@ -7,6 +7,12 @@ from config import Config
 from extensions import csrf, db, login_manager
 
 
+def _ensure_database(app: Flask) -> None:
+    """Создаёт таблицы базы данных, если они ещё не существуют."""
+    with app.app_context():
+        db.create_all()
+
+
 def create_app(config_class: type = Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_class)
@@ -42,6 +48,10 @@ def create_app(config_class: type = Config) -> Flask:
         """Делает профиль доступным во всех шаблонах (навбар, футер)."""
         return {'profile': Profile.get_solo()}
 
+    # Автоматически создаём базу данных при старте приложения,
+    # если она ещё не существует.
+    _ensure_database(app)
+
     _register_cli(app)
     return app
 
@@ -65,8 +75,11 @@ def _register_cli(app: Flask) -> None:
         help='Пароль администратора',
     )
     def create_admin(username, password):
-        """Создаёт или обновляет администратора."""
+        """Создаёт или обновляет администратора, при необходимости создавая базу."""
         from models import User
+
+        # Создаём базу данных, если она ещё не существует.
+        db.create_all()
 
         user = User.query.filter_by(username=username).first()
         if user is None:

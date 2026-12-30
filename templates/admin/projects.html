@@ -27,7 +27,7 @@
                 <tr>
                     <td>
                         {% if project.cover %}
-                            <img src="{{ url_for('static', filename='uploads/' ~ project.cover.filename) }}"
+                            <img src="{{ url_for('main.media', filename='uploads/' ~ project.cover.filename) }}"
                                  class="rounded" style="width: 70px; height: 50px; object-fit: cover;" alt="">
                         {% else %}
                             <div class="rounded bg-secondary-subtle d-flex align-items-center justify-content-center"

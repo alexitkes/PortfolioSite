@@ -81,7 +81,7 @@
                     <div class="row g-3">
                         {% for shot in project.screenshots %}
                         <div class="col-6">
-                            <img src="{{ url_for('static', filename='uploads/' ~ shot.filename) }}"
+                            <img src="{{ url_for('main.media', filename='uploads/' ~ shot.filename) }}"
                                  class="screenshot-thumb shadow-sm" alt="">
                             <form method="post" class="mt-2"
                                   action="{{ url_for('admin.screenshot_delete', shot_id=shot.id) }}"

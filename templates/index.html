@@ -52,7 +52,7 @@
 <section id="specializations" class="py-5">
     <div class="container">
         <div class="text-center mb-5">
-            <h2 class="fw-bold">Специализации</h2>
+            <h2 class="fw-bold">Навыки</h2>
             <p class="text-secondary">Чем я могу помочь вашему бизнесу</p>
         </div>
         {% if specializations %}
@@ -66,7 +66,7 @@
                                 <i class="bi {% if spec.is_primary %}bi-star-fill{% else %}bi-check2-circle{% endif %} fs-4"></i>
                             </span>
                             {% if spec.is_primary %}
-                                <span class="badge bg-warning text-dark">Основная</span>
+                                <span class="badge bg-warning text-dark">Основной</span>
                             {% endif %}
                         </div>
                         <h5 class="card-title fw-bold">{{ spec.name }}</h5>
@@ -79,7 +79,7 @@
             {% endfor %}
         </div>
         {% else %}
-        <p class="text-center text-secondary">Специализации пока не добавлены.</p>
+        <p class="text-center text-secondary">Навыки пока не добавлены.</p>
         {% endif %}
     </div>
 </section>
@@ -111,7 +111,7 @@
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 border-0 shadow-sm project-card">
                     {% if project.cover %}
-                        <img src="{{ url_for('static', filename='uploads/' ~ project.cover.filename) }}"
+                        <img src="{{ url_for('main.media', filename='uploads/' ~ project.cover.filename) }}"
                              class="card-img-top project-cover" alt="{{ project.title }}">
                     {% else %}
                         <div class="card-img-top project-cover project-cover-placeholder d-flex align-items-center justify-content-center">

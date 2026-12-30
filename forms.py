@@ -35,7 +35,7 @@ class ProfileForm(FlaskForm):
 class SpecializationForm(FlaskForm):
     name = StringField('Название', validators=[DataRequired(), Length(max=120)])
     description = TextAreaField('Описание', validators=[Optional()])
-    is_primary = BooleanField('Сделать основной специализацией')
+    is_primary = BooleanField('Сделать основным навыком')
     submit = SubmitField('Сохранить')
 
 

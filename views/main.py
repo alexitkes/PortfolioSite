@@ -1,4 +1,10 @@
-from flask import Blueprint, abort, render_template
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    render_template,
+    send_from_directory,
+)
 
 from models import Profile, Project, Specialization
 
@@ -32,6 +38,12 @@ def project_detail(project_id):
     """Страница отдельного проекта со всеми скриншотами."""
     project = Project.query.get_or_404(project_id)
     return render_template('project_detail.html', project=project)
+
+
+@main_bp.route('/media/<path:filename>')
+def media(filename):
+    """Отдаёт загруженные медиафайлы (скриншоты) из папки media/."""
+    return send_from_directory(current_app.config['MEDIA_FOLDER'], filename)
 
 
 @main_bp.app_errorhandler(404)
