@@ -21,14 +21,28 @@ def _run_light_migrations(app: Flask) -> None:
     """Добавляет недостающие колонки в уже существующую БД (без Alembic)."""
     with app.app_context():
         inspector = inspect(db.engine)
-        if 'profile' not in inspector.get_table_names():
-            return
-        columns = {column['name'] for column in inspector.get_columns('profile')}
-        if 'avatar' not in columns:
-            with db.engine.begin() as conn:
-                conn.execute(
-                    text("ALTER TABLE profile ADD COLUMN avatar VARCHAR(255) DEFAULT ''")
-                )
+        tables = set(inspector.get_table_names())
+
+        if 'profile' in tables:
+            columns = {column['name'] for column in inspector.get_columns('profile')}
+            if 'avatar' not in columns:
+                with db.engine.begin() as conn:
+                    conn.execute(
+                        text("ALTER TABLE profile ADD COLUMN avatar VARCHAR(255) DEFAULT ''")
+                    )
+
+        if 'assistant_queries' in tables:
+            columns = {
+                column['name'] for column in inspector.get_columns('assistant_queries')
+            }
+            if 'status' not in columns:
+                with db.engine.begin() as conn:
+                    conn.execute(
+                        text(
+                            "ALTER TABLE assistant_queries "
+                            "ADD COLUMN status VARCHAR(16) DEFAULT 'success'"
+                        )
+                    )
 
 
 def _format_paragraphs(text: str) -> Markup:
@@ -75,9 +89,11 @@ def create_app(config_class: type = Config) -> Flask:
 
     # Blueprint-ы
     from views.admin import admin_bp
+    from views.api import api_bp
     from views.main import main_bp
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(api_bp)
     app.register_blueprint(admin_bp, url_prefix='/admin')
 
     from models import Profile

@@ -5,3 +5,8 @@ Flask-WTF==1.2.1
 WTForms==3.1.2
 Werkzeug==3.0.3
 email-validator==2.1.1
+
+# RAG-утилита (rag_cli.py): OpenAI-совместимый клиент, векторное хранилище и .env
+openai>=1.40.0
+chromadb>=0.5.0
+python-dotenv>=1.0.0
