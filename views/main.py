@@ -1,4 +1,4 @@
-from flask import (
+from quart import (
     Blueprint,
     abort,
     current_app,
@@ -17,7 +17,7 @@ main_bp = Blueprint('main', __name__)
 
 
 @main_bp.route('/')
-def index():
+async def index():
     """Главная страница: личный бренд, специализации и проекты."""
     profile = Profile.get_solo()
     specializations = (
@@ -35,7 +35,7 @@ def index():
         .order_by(Project.position, Project.created_at.desc())
         .all()
     )
-    return render_template(
+    return await render_template(
         'index.html',
         profile=profile,
         specializations=specializations,
@@ -45,22 +45,22 @@ def index():
 
 
 @main_bp.route('/projects/<int:project_id>')
-def project_detail(project_id):
+async def project_detail(project_id):
     """Страница отдельного проекта со всеми скриншотами."""
     project = Project.query.get_or_404(project_id)
-    return render_template('project_detail.html', project=project)
+    return await render_template('project_detail.html', project=project)
 
 
 @main_bp.route('/media/<path:filename>')
-def media(filename):
+async def media(filename):
     """Отдаёт загруженные медиафайлы (скриншоты) из папки media/."""
-    return send_from_directory(current_app.config['MEDIA_FOLDER'], filename)
+    return await send_from_directory(current_app.config['MEDIA_FOLDER'], filename)
 
 
 @main_bp.route('/contact', methods=['GET', 'POST'])
-def contact():
+async def contact():
     """Страница обратной связи: форма отправки сообщения."""
-    form = ContactForm()
+    form = await ContactForm.create_form()
     if form.validate_on_submit():
         message = Message(
             name=form.name.data.strip(),
@@ -71,16 +71,16 @@ def contact():
         )
         db.session.add(message)
         db.session.commit()
-        flash('Спасибо! Ваше сообщение отправлено. Я свяжусь с вами.', 'success')
+        await flash('Спасибо! Ваше сообщение отправлено. Я свяжусь с вами.', 'success')
         return redirect(url_for('main.contact'))
-    return render_template('contact.html', form=form)
+    return await render_template('contact.html', form=form)
 
 
 @main_bp.app_errorhandler(404)
-def not_found(error):
-    return render_template('404.html'), 404
+async def not_found(error):
+    return await render_template('404.html'), 404
 
 
 @main_bp.app_errorhandler(413)
-def too_large(error):
+async def too_large(error):
     abort(413, 'Файл слишком большой. Максимальный размер загрузки — 16 МБ.')

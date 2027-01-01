@@ -1,3 +1,3 @@
 #! /usr/bin/env bash
 
-gunicorn app:app --bind 0.0.0.0:8000 -w 8
+uvicorn app:app --host 0.0.0.0 --port 8000

@@ -19,7 +19,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
-from flask import Blueprint, current_app, jsonify, request, session
+from quart import Blueprint, current_app, jsonify, request, session
 
 from extensions import csrf, db
 from models import AssistantQuery, ChatMessage
@@ -131,14 +131,14 @@ def _serialize_history(session_id: str) -> List[Dict[str, Any]]:
 
 
 @api_bp.route('/api/chat', methods=['GET'])
-def get_history():
+async def get_history():
     """Возвращает историю диалога текущей сессии."""
     session_id = _get_session_id()
     return jsonify({'messages': _serialize_history(session_id)})
 
 
 @api_bp.route('/api/chat', methods=['POST'])
-def chat():
+async def chat():
     """Принимает вопрос и возвращает ответ RAG-ассистента."""
     client_ip = _get_client_ip()
     rate_limit = _check_rate_limit(client_ip)
@@ -149,7 +149,7 @@ def chat():
         response.headers['Retry-After'] = str(retry_after)
         return response
 
-    data = request.get_json(silent=True) or {}
+    data = await request.get_json(silent=True) or {}
     question = (data.get('question') or '').strip()
     if not question:
         return (
@@ -211,7 +211,7 @@ def chat():
 
 
 @api_bp.route('/api/chat', methods=['DELETE'])
-def clear_history():
+async def clear_history():
     """Очищает историю диалога текущей сессии."""
     session_id = _get_session_id()
     ChatMessage.query.filter_by(session_id=session_id).delete()
