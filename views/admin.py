@@ -16,8 +16,15 @@ from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
 from extensions import db
-from forms import DeleteForm, LoginForm, ProfileForm, ProjectForm, SpecializationForm
-from models import Message, Profile, Project, Screenshot, Specialization, User
+from forms import (
+    DeleteForm,
+    LoginForm,
+    ProfileForm,
+    ProjectForm,
+    ServiceForm,
+    SpecializationForm,
+)
+from models import Message, Profile, Project, Screenshot, Service, Specialization, User
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -126,6 +133,7 @@ def logout():
 def dashboard():
     stats = {
         'specializations': Specialization.query.count(),
+        'services': Service.query.count(),
         'projects': Project.query.count(),
         'screenshots': Screenshot.query.count(),
         'unread_messages': Message.query.filter_by(is_read=False).count(),
@@ -249,6 +257,64 @@ def specialization_delete(spec_id):
     else:
         flash('Не удалось удалить навык.', 'danger')
     return redirect(url_for('admin.specializations'))
+
+
+# --------------------------------------------------------------------------- #
+# Услуги
+# --------------------------------------------------------------------------- #
+@admin_bp.route('/services')
+@login_required
+def services():
+    items = Service.query.order_by(Service.position, Service.id).all()
+    return render_template(
+        'admin/services.html',
+        items=items,
+        delete_form=DeleteForm(),
+    )
+
+
+@admin_bp.route('/services/new', methods=['GET', 'POST'])
+@login_required
+def service_new():
+    form = ServiceForm()
+    if form.validate_on_submit():
+        service = Service(
+            name=form.name.data.strip(),
+            description=form.description.data or '',
+        )
+        db.session.add(service)
+        db.session.commit()
+        flash('Услуга добавлена.', 'success')
+        return redirect(url_for('admin.services'))
+    return render_template('admin/service_form.html', form=form, service=None)
+
+
+@admin_bp.route('/services/<int:service_id>/edit', methods=['GET', 'POST'])
+@login_required
+def service_edit(service_id):
+    service = Service.query.get_or_404(service_id)
+    form = ServiceForm(obj=service)
+    if form.validate_on_submit():
+        service.name = form.name.data.strip()
+        service.description = form.description.data or ''
+        db.session.commit()
+        flash('Услуга обновлена.', 'success')
+        return redirect(url_for('admin.services'))
+    return render_template('admin/service_form.html', form=form, service=service)
+
+
+@admin_bp.route('/services/<int:service_id>/delete', methods=['POST'])
+@login_required
+def service_delete(service_id):
+    form = DeleteForm()
+    if form.validate_on_submit():
+        service = Service.query.get_or_404(service_id)
+        db.session.delete(service)
+        db.session.commit()
+        flash('Услуга удалена.', 'success')
+    else:
+        flash('Не удалось удалить услугу.', 'danger')
+    return redirect(url_for('admin.services'))
 
 
 # --------------------------------------------------------------------------- #

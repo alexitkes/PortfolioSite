@@ -1,0 +1,55 @@
+{% extends 'admin/base.html' %}
+{% block title %}Услуги — Админ-панель{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold mb-0">Услуги</h1>
+    <a href="{{ url_for('admin.service_new') }}" class="btn btn-info text-dark fw-semibold">
+        <i class="bi bi-plus-lg me-1"></i>Добавить
+    </a>
+</div>
+
+{% if items %}
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 50px;">#</th>
+                    <th>Название</th>
+                    <th>Описание</th>
+                    <th style="width: 170px;" class="text-end">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for service in items %}
+                <tr>
+                    <td class="text-secondary">{{ loop.index }}</td>
+                    <td class="fw-semibold">{{ service.name }}</td>
+                    <td class="text-secondary">{{ service.description or '—' }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('admin.service_edit', service_id=service.id) }}"
+                           class="btn btn-sm btn-outline-dark">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <form method="post" class="d-inline"
+                              action="{{ url_for('admin.service_delete', service_id=service.id) }}"
+                              onsubmit="return confirm('Удалить услугу «{{ service.name }}»?');">
+                            {{ delete_form.hidden_tag() }}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-light border text-secondary">
+    Услуги пока не добавлены. Нажмите «Добавить», чтобы создать первую.
+</div>
+{% endif %}
+{% endblock %}

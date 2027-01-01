@@ -43,6 +43,12 @@ class SpecializationForm(FlaskForm):
     submit = SubmitField('Сохранить')
 
 
+class ServiceForm(FlaskForm):
+    name = StringField('Название', validators=[DataRequired(), Length(max=120)])
+    description = TextAreaField('Описание', validators=[Optional()])
+    submit = SubmitField('Сохранить')
+
+
 class ProjectForm(FlaskForm):
     title = StringField('Название', validators=[DataRequired(), Length(max=200)])
     description = TextAreaField('Описание', validators=[Optional()])

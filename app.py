@@ -140,7 +140,7 @@ def _register_cli(app: Flask) -> None:
     @app.cli.command('seed')
     def seed():
         """Наполняет базу демонстрационными данными."""
-        from models import Profile, Project, Specialization
+        from models import Profile, Project, Service, Specialization
 
         profile = Profile.get_solo()
         if not profile.niche:
@@ -174,6 +174,25 @@ def _register_cli(app: Flask) -> None:
                     name='Интеграции и автоматизация',
                     description='Подключение внешних сервисов, парсеры, скрипты.',
                     is_primary=False,
+                    position=2,
+                ),
+            ])
+
+        if Service.query.count() == 0:
+            db.session.add_all([
+                Service(
+                    name='Разработка сайтов',
+                    description='Лендинги, корпоративные сайты и интернет-магазины под ключ.',
+                    position=0,
+                ),
+                Service(
+                    name='Веб-приложения',
+                    description='Разработка сервисов и личных кабинетов на Python/Flask.',
+                    position=1,
+                ),
+                Service(
+                    name='Чат-боты и автоматизация',
+                    description='Телеграм-боты, интеграции и автоматизация бизнес-процессов.',
                     position=2,
                 ),
             ])

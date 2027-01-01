@@ -1,0 +1,39 @@
+{% extends 'admin/base.html' %}
+{% block title %}{{ 'Редактирование' if service else 'Новая' }} услуга{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('admin.services') }}">Услуги</a></li>
+        <li class="breadcrumb-item active">{{ 'Редактирование' if service else 'Добавление' }}</li>
+    </ol>
+</nav>
+
+<h1 class="h3 fw-bold mb-4">{{ 'Редактировать услугу' if service else 'Новая услуга' }}</h1>
+
+<div class="card border-0 shadow-sm" style="max-width: 720px;">
+    <div class="card-body p-4">
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+                {{ form.name.label(class="form-label fw-semibold") }}
+                {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+                {% for error in form.name.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="mb-4">
+                {{ form.description.label(class="form-label fw-semibold") }}
+                {{ form.description(class="form-control", rows="4") }}
+            </div>
+
+            <button type="submit" class="btn btn-info text-dark fw-semibold">
+                <i class="bi bi-check2 me-1"></i>Сохранить
+            </button>
+            <a href="{{ url_for('admin.services') }}" class="btn btn-outline-secondary">Отмена</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

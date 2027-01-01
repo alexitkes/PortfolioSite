@@ -35,6 +35,12 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a class="nav-link {% if request.endpoint and 'service' in request.endpoint %}active{% endif %}"
+                   href="{{ url_for('admin.services') }}">
+                    <i class="bi bi-briefcase me-2"></i>Услуги
+                </a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link {% if request.endpoint and 'project' in request.endpoint %}active{% endif %}"
                    href="{{ url_for('admin.projects') }}">
                     <i class="bi bi-kanban me-2"></i>Проекты

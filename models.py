@@ -56,7 +56,7 @@ class Profile(db.Model):
 
 
 class Specialization(db.Model):
-    """Специализация фрилансера. Одна из них может быть основной."""
+    """Специализация (навык) фрилансера. Одна из них может быть основной."""
 
     __tablename__ = 'specializations'
 
@@ -68,6 +68,20 @@ class Specialization(db.Model):
 
     def __repr__(self) -> str:
         return f'<Specialization {self.name}>'
+
+
+class Service(db.Model):
+    """Услуга фрилансера: название и описание."""
+
+    __tablename__ = 'services'
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    description = db.Column(db.Text, default='')
+    position = db.Column(db.Integer, default=0)
+
+    def __repr__(self) -> str:
+        return f'<Service {self.name}>'
 
 
 class Project(db.Model):

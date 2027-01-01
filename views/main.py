@@ -11,7 +11,7 @@ from flask import (
 
 from extensions import db
 from forms import ContactForm
-from models import Message, Profile, Project, Specialization
+from models import Message, Profile, Project, Service, Specialization
 
 main_bp = Blueprint('main', __name__)
 
@@ -25,6 +25,11 @@ def index():
         .order_by(Specialization.is_primary.desc(), Specialization.position, Specialization.id)
         .all()
     )
+    services = (
+        Service.query
+        .order_by(Service.position, Service.id)
+        .all()
+    )
     projects = (
         Project.query
         .order_by(Project.position, Project.created_at.desc())
@@ -34,6 +39,7 @@ def index():
         'index.html',
         profile=profile,
         specializations=specializations,
+        services=services,
         projects=projects,
     )
 
