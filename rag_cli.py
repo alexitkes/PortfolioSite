@@ -42,9 +42,9 @@ load_dotenv(BASE_DIR / '.env')
 
 # --- Значения по умолчанию -------------------------------------------------
 
-DEFAULT_BASE_URL = 'https://api.proxyapi.ru/openai/v1'
-DEFAULT_EMBEDDING_MODEL = 'text-embedding-3-small'
-DEFAULT_CHAT_MODEL = 'gpt-4o-mini'
+DEFAULT_BASE_URL = 'https://api.proxyapi.ru/v1'
+DEFAULT_EMBEDDING_MODEL = 'openai/text-embedding-3-small'
+DEFAULT_CHAT_MODEL = 'openai/gpt-4o-mini'
 
 # --- Конфигурация из переменных окружения ---------------------------------
 
@@ -273,6 +273,10 @@ def cmd_chat(args: argparse.Namespace) -> None:
                 stream=True,
             )
             for chunk in stream:
+                # Некоторые чанки (например, финальные служебные с данными
+                # об использовании токенов) приходят с пустым списком choices.
+                if not chunk.choices:
+                    continue
                 delta = chunk.choices[0].delta.content or ''
                 if delta:
                     print(delta, end='', flush=True)
