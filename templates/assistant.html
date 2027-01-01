@@ -1,44 +1,43 @@
-{% extends 'base.html' %}
-{% block title %}ИИ-ассистент — {{ profile.full_name or 'Портфолио' }}{% endblock %}
+<!-- Плавающий чат с ИИ-ассистентом: кнопка + всплывающая панель -->
+<button id="assistant-toggle" type="button" class="assistant-toggle"
+        aria-label="Открыть чат с ИИ-ассистентом" aria-expanded="false"
+        aria-controls="assistant-panel">
+    <i class="bi bi-chat-dots-fill"></i>
+</button>
 
-{% block content %}
-<div class="container my-4">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span class="fw-semibold">
-                        <i class="bi bi-robot me-1"></i>ИИ-ассистент по базе знаний
-                    </span>
-                    <button id="chat-clear" type="button" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-trash me-1"></i>Очистить
-                    </button>
-                </div>
-
-                <div id="chat-log" class="card-body chat-log">
-                    <div class="text-muted small text-center py-4">Загрузка истории диалога…</div>
-                </div>
-
-                <div class="card-footer">
-                    <form id="chat-form" class="d-flex gap-2">
-                        <input id="chat-input" type="text" class="form-control"
-                               placeholder="Задайте вопрос…" autocomplete="off"
-                               aria-label="Вопрос к ассистенту" required>
-                        <button id="chat-send" type="submit" class="btn btn-primary" aria-label="Отправить">
-                            <i class="bi bi-send"></i>
-                        </button>
-                    </form>
-                    <div id="chat-status" class="form-text mt-1"></div>
-                </div>
-            </div>
-
-            <p class="text-muted small mt-2">
-                Ассистент отвечает, опираясь только на базу знаний проекта, и помнит историю
-                диалога. Если ответа в базе нет, он честно об этом сообщит.
-            </p>
+<section id="assistant-panel" class="assistant-panel card" aria-hidden="true"
+         aria-label="Чат с ИИ-ассистентом">
+    <div class="assistant-header d-flex justify-content-between align-items-center px-3 py-2">
+        <span class="fw-semibold">
+            <i class="bi bi-robot me-1"></i>ИИ-ассистент
+        </span>
+        <div class="d-flex gap-1">
+            <button id="assistant-clear" type="button" class="btn btn-sm btn-link text-white p-0 px-1"
+                    title="Очистить историю" aria-label="Очистить историю">
+                <i class="bi bi-trash"></i>
+            </button>
+            <button id="assistant-close" type="button" class="btn btn-sm btn-link text-white p-0 px-1"
+                    title="Закрыть" aria-label="Закрыть чат">
+                <i class="bi bi-x-lg"></i>
+            </button>
         </div>
     </div>
-</div>
+
+    <div id="chat-log" class="chat-log">
+        <div class="text-muted small text-center py-4">Загрузка истории диалога…</div>
+    </div>
+
+    <div class="assistant-footer border-top p-2 bg-white">
+        <form id="chat-form" class="d-flex gap-2">
+            <input id="chat-input" type="text" class="form-control form-control-sm"
+                   placeholder="Задайте вопрос…" autocomplete="off"
+                   aria-label="Вопрос к ассистенту" required>
+            <button id="chat-send" type="submit" class="btn btn-primary btn-sm" aria-label="Отправить">
+                <i class="bi bi-send"></i>
+            </button>
+        </form>
+        <div id="chat-status" class="form-text mt-1"></div>
+    </div>
+</section>
 
 <script src="{{ url_for('static', filename='js/assistant.js') }}"></script>
-{% endblock %}

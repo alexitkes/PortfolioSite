@@ -1,18 +1,31 @@
-// Асинхронный клиент чата с RAG-ассистентом.
+// Асинхронный клиент чата с RAG-ассистентом в виде плавающего виджета.
 // Общается с JSON-API (POST/GET/DELETE /api/chat) без перезагрузки страницы.
+// История диалога хранится на сервере, поэтому сохраняется при закрытии и
+// повторном открытии всплывающего окна, а также при переходах между страницами.
 (function () {
     'use strict';
 
     const API_URL = '/api/chat';
 
+    const toggleBtn = document.getElementById('assistant-toggle');
+    const panel = document.getElementById('assistant-panel');
+    const closeBtn = document.getElementById('assistant-close');
+    const clearBtn = document.getElementById('assistant-clear');
     const logEl = document.getElementById('chat-log');
     const formEl = document.getElementById('chat-form');
     const inputEl = document.getElementById('chat-input');
     const sendBtn = document.getElementById('chat-send');
-    const clearBtn = document.getElementById('chat-clear');
     const statusEl = document.getElementById('chat-status');
 
+    if (!toggleBtn || !panel) {
+        return;
+    }
+
     const GREETING = 'Здравствуйте! Задайте вопрос о моих услугах, проектах или опыте.';
+
+    // Историю загружаем с сервера один раз при первом открытии окна.
+    // Далее реплики живут в DOM, поэтому закрытие/открытие панели их сохраняет.
+    let historyLoaded = false;
 
     /** Экранирует текст, чтобы исключить HTML-инъекцию из ответов модели. */
     function escapeHtml(text) {
@@ -45,9 +58,6 @@
     function setBusy(busy) {
         inputEl.disabled = busy;
         sendBtn.disabled = busy;
-        if (!busy) {
-            inputEl.focus();
-        }
     }
 
     /** Загружает сохранённую историю диалога текущей сессии. */
@@ -68,6 +78,35 @@
             }
         } catch (error) {
             console.error('Не удалось загрузить историю:', error);
+        }
+    }
+
+    /** Открывает всплывающую панель чата. */
+    async function openPanel() {
+        panel.classList.add('open');
+        panel.setAttribute('aria-hidden', 'false');
+        toggleBtn.setAttribute('aria-expanded', 'true');
+
+        if (!historyLoaded) {
+            historyLoaded = true;
+            await loadHistory();
+        }
+        inputEl.focus();
+    }
+
+    /** Закрывает всплывающую панель, не удаляя историю из DOM. */
+    function closePanel() {
+        panel.classList.remove('open');
+        panel.setAttribute('aria-hidden', 'true');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        toggleBtn.focus();
+    }
+
+    function togglePanel() {
+        if (panel.classList.contains('open')) {
+            closePanel();
+        } else {
+            openPanel();
         }
     }
 
@@ -101,8 +140,21 @@
         } finally {
             setStatus('');
             setBusy(false);
+            inputEl.focus();
         }
     }
+
+    toggleBtn.addEventListener('click', togglePanel);
+    if (closeBtn) {
+        closeBtn.addEventListener('click', closePanel);
+    }
+
+    // Закрытие по клавише Esc.
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && panel.classList.contains('open')) {
+            closePanel();
+        }
+    });
 
     formEl.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -128,6 +180,4 @@
             addMessage('assistant', 'История очищена. Задайте новый вопрос.');
         });
     }
-
-    loadHistory();
 })();

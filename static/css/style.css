@@ -100,9 +100,9 @@ body {
 
 /* Чат с ИИ-ассистентом */
 .chat-log {
-    height: 60vh;
-    min-height: 320px;
+    flex: 1 1 auto;
     overflow-y: auto;
+    padding: 1rem;
     background-color: #f8f9fa;
 }
 
@@ -138,4 +138,77 @@ body {
     background-color: #e9ecef;
     color: #1b1f24;
     border-bottom-left-radius: .25rem;
+}
+
+/* Плавающая кнопка вызова ассистента */
+.assistant-toggle {
+    position: fixed;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    z-index: 1050;
+    width: 60px;
+    height: 60px;
+    border: none;
+    border-radius: 50%;
+    background-color: #0d6efd;
+    color: #fff;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .25);
+    transition: transform .15s ease, background-color .15s ease;
+}
+
+.assistant-toggle:hover {
+    transform: scale(1.06);
+    background-color: #0b5ed7;
+}
+
+/* Всплывающая панель чата */
+.assistant-panel {
+    position: fixed;
+    right: 1.5rem;
+    bottom: 6rem;
+    z-index: 1050;
+    width: 380px;
+    max-width: calc(100vw - 2rem);
+    height: 520px;
+    max-height: calc(100vh - 8rem);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    border: 0;
+    border-radius: .75rem;
+    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, .3);
+}
+
+.assistant-panel.open {
+    display: flex;
+}
+
+.assistant-panel .assistant-header {
+    background-color: #0d6efd;
+    color: #fff;
+}
+
+.assistant-panel .assistant-footer {
+    border-bottom-left-radius: .75rem;
+    border-bottom-right-radius: .75rem;
+}
+
+@media (max-width: 576px) {
+    .assistant-panel {
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        height: 100vh;
+        max-width: 100vw;
+        max-height: 100vh;
+        border-radius: 0;
+    }
+
+    .assistant-panel .assistant-footer {
+        border-radius: 0;
+    }
 }
