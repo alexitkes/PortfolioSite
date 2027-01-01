@@ -161,3 +161,23 @@ class Message(db.Model):
 
     def __repr__(self) -> str:
         return f'<Message {self.subject}>'
+
+
+class ChatMessage(db.Model):
+    """Реплика диалога с RAG-ассистентом.
+
+    История привязана к сессии браузера (``session_id``), что позволяет
+    каждому посетителю вести отдельный диалог. Роли совпадают с форматом
+    OpenAI: ``user`` для вопроса и ``assistant`` для ответа модели.
+    """
+
+    __tablename__ = 'chat_messages'
+
+    id = db.Column(db.Integer, primary_key=True)
+    session_id = db.Column(db.String(64), index=True, nullable=False)
+    role = db.Column(db.String(16), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self) -> str:
+        return f'<ChatMessage {self.session_id} {self.role}>'

@@ -12,6 +12,10 @@
 обращающийся к сервису ProxyAPI. Параметры (URL сервиса, модель для
 эмбеддингов, модель для ответов, токен доступа) читаются из файла ``.env``.
 
+Вся работа с моделью, векторным хранилищем и разбиение Markdown на чанки
+вынесены в общий модуль :mod:`rag_service`, который также использует
+веб-приложение (см. ``views/api.py``).
+
 Примеры запуска::
 
     python rag_cli.py ingest
@@ -27,122 +31,10 @@
 from __future__ import annotations
 
 import argparse
-import os
-import re
 import sys
-from pathlib import Path
 from typing import Any, Dict, List
 
-from dotenv import load_dotenv
-
-BASE_DIR = Path(__file__).resolve().parent
-
-# Загружаем переменные окружения из .env (если файл существует).
-load_dotenv(BASE_DIR / '.env')
-
-# --- Значения по умолчанию -------------------------------------------------
-
-DEFAULT_BASE_URL = 'https://api.proxyapi.ru/v1'
-DEFAULT_EMBEDDING_MODEL = 'openai/text-embedding-3-small'
-DEFAULT_CHAT_MODEL = 'openai/gpt-4o-mini'
-
-# --- Конфигурация из переменных окружения ---------------------------------
-
-DATA_DIR = Path(os.environ.get('RAG_DATA_DIR', str(BASE_DIR / 'data')))
-CHROMA_DIR = Path(os.environ.get('CHROMA_DIR', str(BASE_DIR / 'chroma_db')))
-COLLECTION_NAME = os.environ.get('CHROMA_COLLECTION', 'documents')
-TOP_K = int(os.environ.get('RAG_TOP_K', '4'))
-
-BASE_URL = os.environ.get('OPENAI_BASE_URL', DEFAULT_BASE_URL)
-API_KEY = os.environ.get('OPENAI_API_KEY', '')
-EMBEDDING_MODEL = os.environ.get('EMBEDDING_MODEL', DEFAULT_EMBEDDING_MODEL)
-CHAT_MODEL = os.environ.get('CHAT_MODEL', DEFAULT_CHAT_MODEL)
-
-# Строка, целиком состоящая из минусов (подчёркивание заголовка).
-UNDERLINE_RE = re.compile(r'^-+\s*$')
-
-SYSTEM_PROMPT = (
-    'Ты — вежливый ИИ-ассистент, который отвечает на вопросы пользователя '
-    'на русском языке. Опирайся ТОЛЬКО на приведённый ниже контекст из базы '
-    'знаний. Если в контексте нет ответа, честно сообщи, что не располагаешь '
-    'такой информацией, и не придумывай факты.'
-)
-
-
-# --- Работа с LLM ----------------------------------------------------------
-
-
-def get_client():
-    """Создаёт OpenAI-совместимый клиент на основе настроек из ``.env``."""
-    from openai import OpenAI
-
-    if not API_KEY:
-        sys.exit(
-            'Не задан токен доступа. Укажите OPENAI_API_KEY в файле .env '
-            '(см. .env.example).'
-        )
-    return OpenAI(api_key=API_KEY, base_url=BASE_URL)
-
-
-def embed_texts(client, texts: List[str]) -> List[List[float]]:
-    """Возвращает эмбеддинги для списка текстов."""
-    response = client.embeddings.create(model=EMBEDDING_MODEL, input=texts)
-    return [item.embedding for item in response.data]
-
-
-# --- Разбиение Markdown на чанки -------------------------------------------
-
-
-def split_markdown_into_chunks(text: str) -> List[Dict[str, str]]:
-    """Разбивает Markdown-текст на чанки по заголовкам с подчёркиванием.
-
-    Заголовком считается строка, следующая за которой строка целиком состоит
-    из минусов. Чанк включает сам заголовок и весь текст до следующего
-    заголовка (или до конца файла). Подчёркивающая линия минусов в чанк не
-    попадает.
-    """
-    lines = text.splitlines()
-
-    # Индексы строк-заголовков (строки, под которыми идёт линия из минусов).
-    header_lines: List[int] = []
-    for index in range(len(lines) - 1):
-        title = lines[index].strip()
-        underline = lines[index + 1].strip()
-        if title and UNDERLINE_RE.match(underline):
-            header_lines.append(index)
-
-    chunks: List[Dict[str, str]] = []
-    for position, header_line in enumerate(header_lines):
-        end = header_lines[position + 1] if position + 1 < len(header_lines) else len(lines)
-        title = lines[header_line].strip()
-        # Пропускаем сам заголовок и строку подчёркивания.
-        body = '\n'.join(lines[header_line + 2:end]).strip()
-        content = f'{title}\n{body}' if body else title
-        chunks.append({'title': title, 'content': content})
-
-    return chunks
-
-
-# --- ChromaDB --------------------------------------------------------------
-
-
-def get_chroma_client():
-    """Создаёт клиент ChromaDB с постоянным (persistent) хранилищем."""
-    import chromadb
-
-    CHROMA_DIR.mkdir(parents=True, exist_ok=True)
-    return chromadb.PersistentClient(path=str(CHROMA_DIR))
-
-
-def get_collection(chroma_client):
-    """Возвращает существующую коллекцию или завершает работу с ошибкой."""
-    try:
-        return chroma_client.get_collection(COLLECTION_NAME)
-    except Exception:
-        sys.exit(
-            f'Коллекция «{COLLECTION_NAME}» не найдена. Сначала выполните '
-            f'загрузку: python rag_cli.py ingest'
-        )
+import rag_service as rag
 
 
 # --- Команда: ingest -------------------------------------------------------
@@ -150,31 +42,35 @@ def get_collection(chroma_client):
 
 def cmd_ingest(args: argparse.Namespace) -> None:
     """Читает .md-файлы, разбивает на чанки и сохраняет в ChromaDB."""
-    client = get_client()
-    chroma_client = get_chroma_client()
+    try:
+        client = rag.get_client()
+    except rag.RagError as error:
+        sys.exit(str(error))
 
-    md_files = sorted(DATA_DIR.glob('*.md'))
+    chroma_client = rag.get_chroma_client()
+
+    md_files = sorted(rag.DATA_DIR.glob('*.md'))
     if not md_files:
-        print(f'В каталоге «{DATA_DIR}» не найдено файлов с расширением .md.')
+        print(f'В каталоге «{rag.DATA_DIR}» не найдено файлов с расширением .md.')
         return
 
     # Пересоздаём коллекцию, чтобы повторная загрузка не дублировала данные.
     try:
-        chroma_client.delete_collection(COLLECTION_NAME)
+        chroma_client.delete_collection(rag.COLLECTION_NAME)
     except Exception:
         pass
-    collection = chroma_client.get_or_create_collection(COLLECTION_NAME)
+    collection = chroma_client.get_or_create_collection(rag.COLLECTION_NAME)
 
     total_chunks = 0
     for path in md_files:
         text = path.read_text(encoding='utf-8')
-        chunks = split_markdown_into_chunks(text)
+        chunks = rag.split_markdown_into_chunks(text)
         if not chunks:
             print(f'  {path.name}: заголовков не найдено, файл пропущен.')
             continue
 
         documents = [chunk['content'] for chunk in chunks]
-        embeddings = embed_texts(client, documents)
+        embeddings = rag.embed_texts(client, documents)
         ids = [f'{path.name}:{index}' for index in range(len(chunks))]
         metadatas: List[Dict[str, Any]] = [
             {
@@ -196,32 +92,23 @@ def cmd_ingest(args: argparse.Namespace) -> None:
 
     print(
         f'Готово. Всего чанков: {total_chunks}. '
-        f'Коллекция «{COLLECTION_NAME}» в хранилище «{CHROMA_DIR}».'
+        f'Коллекция «{rag.COLLECTION_NAME}» в хранилище «{rag.CHROMA_DIR}».'
     )
 
 
 # --- Команда: chat ---------------------------------------------------------
 
 
-def build_context(documents: List[str], metadatas: List[Dict[str, Any]]) -> str:
-    """Формирует блок контекста из найденных чанков."""
-    parts: List[str] = []
-    for index, document in enumerate(documents, start=1):
-        metadata = metadatas[index - 1] if index - 1 < len(metadatas) else {}
-        source = metadata.get('source', 'неизвестно')
-        title = metadata.get('title', '')
-        header = f'[{index}] {source} — {title}' if title else f'[{index}] {source}'
-        parts.append(f'{header}\n{document}')
-    return '\n\n'.join(parts)
-
-
 def cmd_chat(args: argparse.Namespace) -> None:
     """Интерактивный чат с ИИ-ассистентом на основе загруженных чанков."""
-    client = get_client()
-    chroma_client = get_chroma_client()
-    collection = get_collection(chroma_client)
+    try:
+        client = rag.get_client()
+        chroma_client = rag.get_chroma_client()
+        collection = rag.get_collection(chroma_client)
+    except rag.RagError as error:
+        sys.exit(str(error))
 
-    top_k = args.top_k if args.top_k is not None else TOP_K
+    top_k = args.top_k if args.top_k is not None else rag.TOP_K
 
     print('ИИ-ассистент на основе RAG готов к работе.')
     print('Введите вопрос или «exit» для выхода.\n')
@@ -241,34 +128,18 @@ def cmd_chat(args: argparse.Namespace) -> None:
             break
 
         # Ищем наиболее близкие чанки.
-        query_embedding = embed_texts(client, [question])[0]
-        result = collection.query(
-            query_embeddings=[query_embedding],
-            n_results=top_k,
-        )
-        documents = (result.get('documents') or [[]])[0]
-        metadatas = (result.get('metadatas') or [[]])[0]
-
-        context = build_context(documents, metadatas)
+        documents, metadatas = rag.retrieve(client, collection, question, top_k)
+        context = rag.build_context(documents, metadatas)
         if args.show_sources and documents:
             print(f'[найдено чанков: {len(documents)}]')
 
-        messages: List[Dict[str, str]] = [{'role': 'system', 'content': SYSTEM_PROMPT}]
-        if context:
-            messages.append(
-                {
-                    'role': 'system',
-                    'content': f'Контекст из базы знаний:\n\n{context}',
-                }
-            )
-        messages.extend(history)
-        messages.append({'role': 'user', 'content': question})
+        messages = rag.build_messages(question, context, history)
 
         print('Ассистент: ', end='', flush=True)
         answer_parts: List[str] = []
         try:
             stream = client.chat.completions.create(
-                model=CHAT_MODEL,
+                model=rag.CHAT_MODEL,
                 messages=messages,
                 stream=True,
             )

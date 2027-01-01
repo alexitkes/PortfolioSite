@@ -97,3 +97,45 @@ body {
     object-fit: cover;
     border-radius: .5rem;
 }
+
+/* Чат с ИИ-ассистентом */
+.chat-log {
+    height: 60vh;
+    min-height: 320px;
+    overflow-y: auto;
+    background-color: #f8f9fa;
+}
+
+.chat-message {
+    display: flex;
+    margin-bottom: .75rem;
+}
+
+.chat-message-user {
+    justify-content: flex-end;
+}
+
+.chat-message-assistant {
+    justify-content: flex-start;
+}
+
+.chat-bubble {
+    max-width: 80%;
+    padding: .6rem .9rem;
+    border-radius: 1rem;
+    white-space: normal;
+    word-wrap: break-word;
+    line-height: 1.45;
+}
+
+.chat-message-user .chat-bubble {
+    background-color: #0d6efd;
+    color: #fff;
+    border-bottom-right-radius: .25rem;
+}
+
+.chat-message-assistant .chat-bubble {
+    background-color: #e9ecef;
+    color: #1b1f24;
+    border-bottom-left-radius: .25rem;
+}

@@ -75,9 +75,11 @@ def create_app(config_class: type = Config) -> Flask:
 
     # Blueprint-ы
     from views.admin import admin_bp
+    from views.api import api_bp
     from views.main import main_bp
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(api_bp)
     app.register_blueprint(admin_bp, url_prefix='/admin')
 
     from models import Profile

@@ -16,6 +16,12 @@ from models import Message, Profile, Project, Service, Specialization
 main_bp = Blueprint('main', __name__)
 
 
+@main_bp.route('/assistant')
+def assistant():
+    """Страница асинхронного чата с RAG-ассистентом."""
+    return render_template('assistant.html')
+
+
 @main_bp.route('/')
 def index():
     """Главная страница: личный бренд, специализации и проекты."""
