@@ -16,8 +16,8 @@ from __future__ import annotations
 
 import time
 import uuid
-from datetime import datetime
-from typing import Any, Dict, List
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional
 
 from flask import Blueprint, current_app, jsonify, request, session
 
@@ -54,6 +54,48 @@ def _get_client_ip() -> str:
         # В заголовке может быть цепочка адресов — берём первый (исходный).
         return forwarded.split(',')[0].strip()
     return request.remote_addr or ''
+
+
+def _check_rate_limit(ip_address: str) -> Optional[tuple]:
+    """Проверяет лимиты запросов к чат-боту для указанного IP-адреса.
+
+    Возвращает ``(сообщение, Retry-After)``, если лимит исчерпан, иначе ``None``.
+    Количество обращений считается по журналу ``assistant_queries``:
+    не более N запросов за последнюю минуту и не более M за текущие сутки (UTC).
+    Значение лимита 0 отключает соответствующую проверку.
+    """
+    minute_limit = int(current_app.config.get('CHAT_RATE_LIMIT_PER_MINUTE', 10))
+    day_limit = int(current_app.config.get('CHAT_RATE_LIMIT_PER_DAY', 100))
+    now = datetime.utcnow()
+    base_query = AssistantQuery.query.filter(
+        AssistantQuery.ip_address == ip_address
+    )
+
+    if minute_limit > 0:
+        window_start = now - timedelta(minutes=1)
+        count = base_query.filter(
+            AssistantQuery.created_at >= window_start
+        ).count()
+        if count >= minute_limit:
+            return (
+                f'Превышен лимит запросов: не более {minute_limit} в минуту. '
+                'Попробуйте позже.',
+                60,
+            )
+
+    if day_limit > 0:
+        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        count = base_query.filter(
+            AssistantQuery.created_at >= day_start
+        ).count()
+        if count >= day_limit:
+            return (
+                f'Превышен суточный лимит запросов: не более {day_limit} в сутки. '
+                'Попробуйте завтра.',
+                3600,
+            )
+
+    return None
 
 
 def _load_history(session_id: str, limit: int = HISTORY_LIMIT) -> List[Dict[str, str]]:
@@ -98,6 +140,15 @@ def get_history():
 @api_bp.route('/api/chat', methods=['POST'])
 def chat():
     """Принимает вопрос и возвращает ответ RAG-ассистента."""
+    client_ip = _get_client_ip()
+    rate_limit = _check_rate_limit(client_ip)
+    if rate_limit is not None:
+        message, retry_after = rate_limit
+        response = jsonify({'error': message})
+        response.status_code = 429
+        response.headers['Retry-After'] = str(retry_after)
+        return response
+
     data = request.get_json(silent=True) or {}
     question = (data.get('question') or '').strip()
     if not question:
@@ -138,7 +189,7 @@ def chat():
     db.session.add(
         AssistantQuery(
             created_at=requested_at,
-            ip_address=_get_client_ip(),
+            ip_address=client_ip,
             question=question,
             answer=answer,
             response_time_ms=response_time_ms,

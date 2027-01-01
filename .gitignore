@@ -226,3 +226,5 @@ __marimo__/
 
 media/
 chroma_db/
+
+.opencode_session

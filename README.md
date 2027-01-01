@@ -127,6 +127,8 @@ cp .env.example .env
 | `CHROMA_DIR`        | Каталог постоянного хранилища ChromaDB          | `chroma_db`                               |
 | `CHROMA_COLLECTION` | Имя коллекции в ChromaDB                        | `documents`                               |
 | `RAG_TOP_K`         | Сколько чанков извлекать при поиске             | `4`                                       |
+| `CHAT_RATE_LIMIT_PER_MINUTE` | Максимум запросов к чат-боту с одного IP в минуту (0 — без лимита) | `10` |
+| `CHAT_RATE_LIMIT_PER_DAY`    | Максимум запросов к чат-боту с одного IP в сутки (0 — без лимита)  | `100` |
 
 ### Использование
 
