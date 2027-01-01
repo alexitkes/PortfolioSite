@@ -14,13 +14,15 @@
 
 from __future__ import annotations
 
+import time
 import uuid
+from datetime import datetime
 from typing import Any, Dict, List
 
 from flask import Blueprint, current_app, jsonify, request, session
 
 from extensions import csrf, db
-from models import ChatMessage
+from models import AssistantQuery, ChatMessage
 from rag_service import RagError, answer_question
 
 api_bp = Blueprint('api', __name__)
@@ -43,6 +45,15 @@ def _get_session_id() -> str:
         session_id = uuid.uuid4().hex
         session[SESSION_KEY] = session_id
     return session_id
+
+
+def _get_client_ip() -> str:
+    """Определяет IP-адрес клиента с учётом возможного обратного прокси."""
+    forwarded = request.headers.get('X-Forwarded-For', '')
+    if forwarded:
+        # В заголовке может быть цепочка адресов — берём первый (исходный).
+        return forwarded.split(',')[0].strip()
+    return request.remote_addr or ''
 
 
 def _load_history(session_id: str, limit: int = HISTORY_LIMIT) -> List[Dict[str, str]]:
@@ -98,6 +109,10 @@ def chat():
     session_id = _get_session_id()
     history = _load_history(session_id)
 
+    # Фиксируем момент обращения и запускаем отсчёт времени ответа.
+    requested_at = datetime.utcnow()
+    started = time.perf_counter()
+
     try:
         answer, sources = answer_question(question, history)
     except RagError as error:
@@ -106,9 +121,21 @@ def chat():
         current_app.logger.exception('Ошибка при обращении к RAG-ассистенту')
         return jsonify({'error': 'Внутренняя ошибка при обращении к ассистенту.'}), 500
 
+    response_time_ms = int((time.perf_counter() - started) * 1000)
+
     # Сохраняем вопрос и ответ в историю диалога.
     db.session.add(ChatMessage(session_id=session_id, role='user', content=question))
     db.session.add(ChatMessage(session_id=session_id, role='assistant', content=answer))
+    # Журналируем обращение к ассистенту (момент, IP, вопрос, ответ, время).
+    db.session.add(
+        AssistantQuery(
+            created_at=requested_at,
+            ip_address=_get_client_ip(),
+            question=question,
+            answer=answer,
+            response_time_ms=response_time_ms,
+        )
+    )
     db.session.commit()
 
     return jsonify({'answer': answer, 'sources': sources})

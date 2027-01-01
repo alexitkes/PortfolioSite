@@ -181,3 +181,28 @@ class ChatMessage(db.Model):
 
     def __repr__(self) -> str:
         return f'<ChatMessage {self.session_id} {self.role}>'
+
+
+class AssistantQuery(db.Model):
+    """Журнал обращений пользователей к ИИ-ассистенту.
+
+    В отличие от :class:`ChatMessage` (история диалога конкретной сессии),
+    эта таблица фиксирует каждое обращение к ассистенту для аналитики:
+    момент обращения, IP-адрес пользователя, текст вопроса и ответа, а
+    также время, за которое ассистент сформировал ответ.
+    """
+
+    __tablename__ = 'assistant_queries'
+
+    id = db.Column(db.Integer, primary_key=True)
+    # Момент обращения пользователя к ассистенту.
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    # IP-адрес пользователя (до 45 символов — с запасом под IPv6).
+    ip_address = db.Column(db.String(45), default='')
+    question = db.Column(db.Text, nullable=False)
+    answer = db.Column(db.Text, nullable=False)
+    # Время ответа ассистента в миллисекундах.
+    response_time_ms = db.Column(db.Integer, default=0)
+
+    def __repr__(self) -> str:
+        return f'<AssistantQuery {self.created_at} {self.ip_address}>'
