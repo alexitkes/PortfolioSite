@@ -113,20 +113,28 @@ def chat():
     requested_at = datetime.utcnow()
     started = time.perf_counter()
 
+    answer = ''
+    sources: List[Dict[str, str]] = []
+    status = AssistantQuery.STATUS_SUCCESS
+    error_message = ''
+    http_status = 200
+
     try:
         answer, sources = answer_question(question, history)
     except RagError as error:
-        return jsonify({'error': str(error)}), 503
+        status = AssistantQuery.STATUS_ERROR
+        error_message = str(error)
+        http_status = 503
     except Exception:  # noqa: BLE001
         current_app.logger.exception('Ошибка при обращении к RAG-ассистенту')
-        return jsonify({'error': 'Внутренняя ошибка при обращении к ассистенту.'}), 500
+        status = AssistantQuery.STATUS_ERROR
+        error_message = 'Внутренняя ошибка при обращении к ассистенту.'
+        http_status = 500
 
     response_time_ms = int((time.perf_counter() - started) * 1000)
 
-    # Сохраняем вопрос и ответ в историю диалога.
-    db.session.add(ChatMessage(session_id=session_id, role='user', content=question))
-    db.session.add(ChatMessage(session_id=session_id, role='assistant', content=answer))
-    # Журналируем обращение к ассистенту (момент, IP, вопрос, ответ, время).
+    # Журналируем обращение к ассистенту в любом случае: и при успехе, и при
+    # ошибке (тогда поле ответа остаётся пустым, а статус — 'error').
     db.session.add(
         AssistantQuery(
             created_at=requested_at,
@@ -134,9 +142,19 @@ def chat():
             question=question,
             answer=answer,
             response_time_ms=response_time_ms,
+            status=status,
         )
     )
+
+    if status == AssistantQuery.STATUS_SUCCESS:
+        # Историю диалога пополняем только при успешном ответе.
+        db.session.add(ChatMessage(session_id=session_id, role='user', content=question))
+        db.session.add(ChatMessage(session_id=session_id, role='assistant', content=answer))
+
     db.session.commit()
+
+    if status == AssistantQuery.STATUS_ERROR:
+        return jsonify({'error': error_message}), http_status
 
     return jsonify({'answer': answer, 'sources': sources})
 

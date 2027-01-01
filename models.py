@@ -188,11 +188,16 @@ class AssistantQuery(db.Model):
 
     В отличие от :class:`ChatMessage` (история диалога конкретной сессии),
     эта таблица фиксирует каждое обращение к ассистенту для аналитики:
-    момент обращения, IP-адрес пользователя, текст вопроса и ответа, а
-    также время, за которое ассистент сформировал ответ.
+    момент обращения, IP-адрес пользователя, текст вопроса и ответа,
+    статус обработки (успех или ошибка) и время, за которое ассистент
+    сформировал ответ. При ошибке поле ответа остаётся пустым.
     """
 
     __tablename__ = 'assistant_queries'
+
+    # Возможные значения столбца status.
+    STATUS_SUCCESS = 'success'
+    STATUS_ERROR = 'error'
 
     id = db.Column(db.Integer, primary_key=True)
     # Момент обращения пользователя к ассистенту.
@@ -200,9 +205,12 @@ class AssistantQuery(db.Model):
     # IP-адрес пользователя (до 45 символов — с запасом под IPv6).
     ip_address = db.Column(db.String(45), default='')
     question = db.Column(db.Text, nullable=False)
-    answer = db.Column(db.Text, nullable=False)
+    # Текст ответа; при ошибке обращения остаётся пустым.
+    answer = db.Column(db.Text, default='', nullable=False)
     # Время ответа ассистента в миллисекундах.
     response_time_ms = db.Column(db.Integer, default=0)
+    # Статус обработки обращения: 'success' или 'error'.
+    status = db.Column(db.String(16), default=STATUS_SUCCESS, nullable=False)
 
     def __repr__(self) -> str:
-        return f'<AssistantQuery {self.created_at} {self.ip_address}>'
+        return f'<AssistantQuery {self.created_at} {self.ip_address} {self.status}>'
