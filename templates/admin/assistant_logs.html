@@ -1,0 +1,102 @@
+{% extends 'admin/base.html' %}
+{% block title %}Логи чат-бота — Админ-панель{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold mb-0">Логи обращений к чат-боту</h1>
+    <span class="text-secondary small">Найдено: {{ total_count }}</span>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" action="{{ url_for('admin.assistant_logs') }}" class="row g-3 align-items-end">
+            <div class="col-md-6 col-lg-2">
+                <label for="start_date" class="form-label small fw-semibold">Дата с</label>
+                <input type="date" class="form-control" id="start_date" name="start_date"
+                       value="{{ start_date }}">
+            </div>
+            <div class="col-md-6 col-lg-2">
+                <label for="end_date" class="form-label small fw-semibold">Дата по</label>
+                <input type="date" class="form-control" id="end_date" name="end_date"
+                       value="{{ end_date }}">
+            </div>
+            <div class="col-md-6 col-lg-2">
+                <label for="ip" class="form-label small fw-semibold">IP-адрес</label>
+                <input type="text" class="form-control" id="ip" name="ip"
+                       value="{{ ip_address }}" placeholder="Например, 127.0.0.1">
+            </div>
+            <div class="col-md-6 col-lg-2">
+                <label for="status" class="form-label small fw-semibold">Статус</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="" {% if not status %}selected{% endif %}>Все</option>
+                    <option value="success" {% if status == 'success' %}selected{% endif %}>Успех</option>
+                    <option value="error" {% if status == 'error' %}selected{% endif %}>Ошибка</option>
+                </select>
+            </div>
+            <div class="col-md-12 col-lg-2">
+                <label for="q" class="form-label small fw-semibold">Поиск по тексту</label>
+                <input type="text" class="form-control" id="q" name="q"
+                       value="{{ search }}" placeholder="Слова из вопроса или ответа">
+            </div>
+            <div class="col-md-12 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-info text-dark fw-semibold">
+                    <i class="bi bi-funnel me-1"></i>Найти
+                </button>
+                <a href="{{ url_for('admin.assistant_logs') }}" class="btn btn-outline-secondary"
+                   title="Сбросить фильтры">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if items %}
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-top mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 155px;">Время</th>
+                    <th style="width: 130px;">IP-адрес</th>
+                    <th style="width: 95px;">Статус</th>
+                    <th>Вопрос</th>
+                    <th>Ответ</th>
+                    <th style="width: 100px;">Время ответа</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="text-secondary small text-nowrap">
+                        {{ item.created_at.strftime('%d.%m.%Y %H:%M:%S') if item.created_at else '—' }}
+                    </td>
+                    <td class="small"><code>{{ item.ip_address or '—' }}</code></td>
+                    <td>
+                        {% if item.status == 'success' %}
+                            <span class="badge bg-success">Успех</span>
+                        {% elif item.status == 'error' %}
+                            <span class="badge bg-danger">Ошибка</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ item.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-break" style="white-space: pre-wrap; min-width: 180px;">{{ item.question }}</td>
+                    <td class="small text-break" style="white-space: pre-wrap; min-width: 220px;">
+                        {% if item.answer %}{{ item.answer }}{% else %}<span class="text-secondary">—</span>{% endif %}
+                    </td>
+                    <td class="text-secondary small text-nowrap">
+                        {% if item.response_time_ms is not none %}{{ item.response_time_ms }} мс{% else %}—{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-light border text-secondary">
+    Обращений с такими параметрами не найдено.
+</div>
+{% endif %}
+{% endblock %}

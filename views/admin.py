@@ -1,7 +1,7 @@
 import json
 import os
 import uuid
-from datetime import datetime
+from datetime import date, datetime, time, timedelta, timezone
 from functools import wraps
 
 from quart import (
@@ -15,6 +15,7 @@ from quart import (
     session,
     url_for,
 )
+from sqlalchemy import or_
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
@@ -29,7 +30,16 @@ from forms import (
     ServiceForm,
     SpecializationForm,
 )
-from models import Message, Profile, Project, Screenshot, Service, Specialization, User
+from models import (
+    AssistantQuery,
+    Message,
+    Profile,
+    Project,
+    Screenshot,
+    Service,
+    Specialization,
+    User,
+)
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -519,6 +529,102 @@ async def screenshot_delete(shot_id):
     else:
         await flash('Не удалось удалить скриншот.', 'danger')
     return redirect(url_for('admin.project_edit', project_id=project_id))
+
+
+# --------------------------------------------------------------------------- #
+# Логи обращений к чат-боту
+# --------------------------------------------------------------------------- #
+def _parse_date_boundary(raw: str, end: bool) -> datetime | None:
+    """Преобразует значение фильтра даты в границу для сравнения с created_at."""
+    raw = (raw or '').strip()
+    if not raw:
+        return None
+    try:
+        parsed_date = date.fromisoformat(raw)
+    except ValueError:
+        try:
+            parsed_dt = datetime.fromisoformat(raw.replace('Z', '+00:00'))
+        except ValueError:
+            return None
+        if parsed_dt.tzinfo is not None:
+            parsed_dt = parsed_dt.astimezone(timezone.utc).replace(tzinfo=None)
+        if end:
+            parsed_dt += timedelta(microseconds=1)
+        return parsed_dt
+    if end:
+        return datetime.combine(parsed_date + timedelta(days=1), time.min)
+    return datetime.combine(parsed_date, time.min)
+
+
+def _escape_like(value: str) -> str:
+    return value.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+
+
+@admin_bp.route('/assistant-logs')
+@login_required
+async def assistant_logs():
+    """Журнал обращений к чат-боту с фильтрацией и поиском."""
+    start_raw = (
+        request.args.get('start_date')
+        or request.args.get('date_from')
+        or ''
+    )
+    end_raw = (
+        request.args.get('end_date')
+        or request.args.get('date_to')
+        or ''
+    )
+    ip_address = (request.args.get('ip') or request.args.get('ip_address') or '').strip()
+    status = (request.args.get('status') or '').strip()
+    if status not in (AssistantQuery.STATUS_SUCCESS, AssistantQuery.STATUS_ERROR):
+        status = ''
+    search = (request.args.get('q') or request.args.get('search') or '').strip()
+
+    query = AssistantQuery.query
+
+    start_dt = _parse_date_boundary(start_raw, end=False)
+    if start_dt is not None:
+        query = query.filter(AssistantQuery.created_at >= start_dt)
+
+    end_dt = _parse_date_boundary(end_raw, end=True)
+    if end_dt is not None:
+        query = query.filter(AssistantQuery.created_at < end_dt)
+
+    if ip_address:
+        query = query.filter(
+            AssistantQuery.ip_address.ilike(
+                f'%{_escape_like(ip_address)}%', escape='\\'
+            )
+        )
+
+    if status:
+        query = query.filter(AssistantQuery.status == status)
+
+    for word in search.split():
+        pattern = f'%{_escape_like(word)}%'
+        query = query.filter(
+            or_(
+                AssistantQuery.question.ilike(pattern, escape='\\'),
+                AssistantQuery.answer.ilike(pattern, escape='\\'),
+            )
+        )
+
+    items = (
+        query
+        .order_by(AssistantQuery.created_at.desc(), AssistantQuery.id.desc())
+        .all()
+    )
+
+    return await render_template(
+        'admin/assistant_logs.html',
+        items=items,
+        start_date=start_raw.strip(),
+        end_date=end_raw.strip(),
+        ip_address=ip_address,
+        status=status,
+        search=search,
+        total_count=len(items),
+    )
 
 
 # --------------------------------------------------------------------------- #
