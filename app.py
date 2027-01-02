@@ -3,46 +3,44 @@ import os
 import re
 
 import click
-from flask import Flask, request
 from markupsafe import Markup
+from quart import Quart, request
 from sqlalchemy import inspect, text
 
 from config import Config
-from extensions import csrf, db, login_manager
+from extensions import csrf, db
 
 
-def _ensure_database(app: Flask) -> None:
+def _ensure_database(app: Quart) -> None:
     """Создаёт таблицы базы данных, если они ещё не существуют."""
-    with app.app_context():
-        db.create_all()
+    db.create_all()
 
 
-def _run_light_migrations(app: Flask) -> None:
+def _run_light_migrations(app: Quart) -> None:
     """Добавляет недостающие колонки в уже существующую БД (без Alembic)."""
-    with app.app_context():
-        inspector = inspect(db.engine)
-        tables = set(inspector.get_table_names())
+    inspector = inspect(db.engine)
+    tables = set(inspector.get_table_names())
 
-        if 'profile' in tables:
-            columns = {column['name'] for column in inspector.get_columns('profile')}
-            if 'avatar' not in columns:
-                with db.engine.begin() as conn:
-                    conn.execute(
-                        text("ALTER TABLE profile ADD COLUMN avatar VARCHAR(255) DEFAULT ''")
-                    )
+    if 'profile' in tables:
+        columns = {column['name'] for column in inspector.get_columns('profile')}
+        if 'avatar' not in columns:
+            with db.engine.begin() as conn:
+                conn.execute(
+                    text("ALTER TABLE profile ADD COLUMN avatar VARCHAR(255) DEFAULT ''")
+                )
 
-        if 'assistant_queries' in tables:
-            columns = {
-                column['name'] for column in inspector.get_columns('assistant_queries')
-            }
-            if 'status' not in columns:
-                with db.engine.begin() as conn:
-                    conn.execute(
-                        text(
-                            "ALTER TABLE assistant_queries "
-                            "ADD COLUMN status VARCHAR(16) DEFAULT 'success'"
-                        )
+    if 'assistant_queries' in tables:
+        columns = {
+            column['name'] for column in inspector.get_columns('assistant_queries')
+        }
+        if 'status' not in columns:
+            with db.engine.begin() as conn:
+                conn.execute(
+                    text(
+                        "ALTER TABLE assistant_queries "
+                        "ADD COLUMN status VARCHAR(16) DEFAULT 'success'"
                     )
+                )
 
 
 def _format_paragraphs(text: str) -> Markup:
@@ -66,26 +64,15 @@ def _format_paragraphs(text: str) -> Markup:
     return Markup(''.join(parts))
 
 
-def create_app(config_class: type = Config) -> Flask:
-    app = Flask(__name__)
+def create_app(config_class: type = Config) -> Quart:
+    app = Quart(__name__)
     app.config.from_object(config_class)
 
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
     # Инициализация расширений
     db.init_app(app)
-    login_manager.init_app(app)
     csrf.init_app(app)
-
-    login_manager.login_view = 'admin.login'
-    login_manager.login_message = 'Для доступа к админ-панели необходимо войти.'
-    login_manager.login_message_category = 'warning'
-
-    from models import User
-
-    @login_manager.user_loader
-    def load_user(user_id):
-        return db.session.get(User, int(user_id))
 
     # Blueprint-ы
     from views.admin import admin_bp
@@ -120,7 +107,7 @@ def create_app(config_class: type = Config) -> Flask:
     return app
 
 
-def _register_cli(app: Flask) -> None:
+def _register_cli(app: Quart) -> None:
     """Регистрирует CLI-команды для управления базой данных."""
 
     @app.cli.command('init-db')

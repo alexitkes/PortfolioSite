@@ -1,6 +1,6 @@
 # Portfolio Site — сайт личного бренда фрилансера
 
-Веб-приложение на **Flask** с вёрсткой на **Bootstrap 5**, базой данных и встроенной
+Веб-приложение на **Quart** с вёрсткой на **Bootstrap 5**, базой данных и встроенной
 админ-панелью для управления контентом главной страницы и портфолио проектов.
 
 > База данных создаётся **автоматически** при старте приложения, если её ещё нет.
@@ -32,7 +32,7 @@
 ## Стек
 
 - Python 3.10+
-- Flask 3, Flask-SQLAlchemy, Flask-Login, Flask-WTF
+- Quart 0.23, SQLAlchemy 2, WTForms
 - SQLite (по умолчанию), Bootstrap 5 (CDN)
 
 ## Структура проекта
@@ -42,7 +42,7 @@ PortfolioSite/
 ├── app.py                 # фабрика приложения и CLI-команды
 ├── rag_cli.py             # CLI-утилита RAG (ChromaDB + OpenAI-совместимый LLM)
 ├── config.py              # конфигурация
-├── extensions.py          # экземпляры db, login_manager, csrf
+├── extensions.py          # обёртка SQLAlchemy и CSRF-защита для Quart
 ├── models.py              # модели User, Profile, Specialization, Service, Project, Screenshot, Message
 ├── forms.py               # формы WTForms
 ├── requirements.txt
@@ -70,16 +70,16 @@ pip install -r requirements.txt
 
 # 3. Создание администратора (база данных создастся автоматически,
 #    логин и пароль будут запрошены)
-flask --app app create-admin
+quart --app app create-admin
 
 # 4. (необязательно) демонстрационные данные
-flask --app app seed
+quart --app app seed
 
 # 5. Запуск (база данных создастся автоматически при старте)
-flask --app app run --debug
+quart --app app run --debug
 ```
 
-Команда `flask --app app init-db` доступна для явного создания таблиц, но выполнять
+Команда `quart --app app init-db` доступна для явного создания таблиц, но выполнять
 её вручную не обязательно — приложение создаёт базу данных само.
 
 Сайт будет доступен по адресу `http://127.0.0.1:5000`,
