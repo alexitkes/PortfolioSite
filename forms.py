@@ -246,6 +246,13 @@ class DeleteForm(QuartForm):
     submit = SubmitField('Удалить')
 
 
+class ImportForm(QuartForm):
+    """Форма загрузки JSON-файла с резервной копией данных."""
+
+    data_file = FileField('Файл JSON')
+    submit = SubmitField('Импортировать')
+
+
 class ContactForm(QuartForm):
     """Форма обратной связи."""
 

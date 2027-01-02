@@ -96,4 +96,30 @@
         </div>
     </div>
 </div>
+
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-body">
+        <h5 class="fw-bold mb-3">Резервная копия данных (JSON)</h5>
+        <p class="text-secondary mb-3">
+            Экспорт сохраняет данные главной страницы, пользователей, услуги, навыки,
+            проекты, аватар и скриншоты (изображения кодируются в base64).
+            Импорт полностью заменяет текущие данные содержимым файла.
+            Сообщения обратной связи и история чатов в копию не входят.
+        </p>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <a class="btn btn-outline-dark" href="{{ url_for('admin.export_json') }}">
+                <i class="bi bi-download me-1"></i>Экспорт в JSON
+            </a>
+            <form method="post" action="{{ url_for('admin.import_json') }}"
+                  enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-2">
+                {{ import_form.hidden_tag() }}
+                {{ import_form.data_file(class="form-control", accept=".json,application/json") }}
+                <button type="submit" class="btn btn-danger"
+                        onclick="return confirm('Импорт полностью заменит текущие данные сайта. Продолжить?');">
+                    <i class="bi bi-upload me-1"></i>Импорт из JSON
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}

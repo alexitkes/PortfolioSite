@@ -1,3 +1,4 @@
+import json
 import os
 import uuid
 from datetime import datetime
@@ -5,6 +6,7 @@ from functools import wraps
 
 from quart import (
     Blueprint,
+    Response,
     current_app,
     flash,
     redirect,
@@ -16,9 +18,11 @@ from quart import (
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
+from backup import BackupError, export_data, import_data
 from extensions import db
 from forms import (
     DeleteForm,
+    ImportForm,
     LoginForm,
     ProfileForm,
     ProjectForm,
@@ -167,7 +171,84 @@ async def dashboard():
         'screenshots': Screenshot.query.count(),
         'unread_messages': Message.query.filter_by(is_read=False).count(),
     }
-    return await render_template('admin/dashboard.html', stats=stats)
+    import_form = await ImportForm.create_form()
+    return await render_template(
+        'admin/dashboard.html', stats=stats, import_form=import_form
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Экспорт и импорт данных в JSON
+# --------------------------------------------------------------------------- #
+@admin_bp.route('/export')
+@login_required
+async def export_json():
+    """Отдаёт резервную копию данных сайта в виде JSON-файла."""
+    payload = export_data(current_app.config['UPLOAD_FOLDER'])
+    content = json.dumps(payload, ensure_ascii=False, indent=2)
+    timestamp = datetime.utcnow().strftime('%Y%m%d-%H%M%S')
+    response = Response(content, mimetype='application/json')
+    response.headers['Content-Disposition'] = (
+        f'attachment; filename="portfolio-backup-{timestamp}.json"'
+    )
+    return response
+
+
+@admin_bp.route('/import', methods=['POST'])
+@login_required
+async def import_json():
+    """Полностью заменяет данные сайта содержимым загруженного JSON-файла."""
+    current_user = _get_current_user()
+    current_username = current_user.username if current_user is not None else None
+
+    form = await ImportForm.create_form()
+    if not form.validate_on_submit():
+        await flash('Не удалось обработать форму импорта.', 'danger')
+        return redirect(url_for('admin.dashboard'))
+
+    upload = form.data_file.data
+    if not isinstance(upload, FileStorage) or not upload.filename:
+        await flash('Выберите JSON-файл для импорта.', 'danger')
+        return redirect(url_for('admin.dashboard'))
+
+    try:
+        raw = upload.stream.read()
+        payload = json.loads(raw.decode('utf-8-sig'))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        await flash('Файл не является корректным JSON.', 'danger')
+        return redirect(url_for('admin.dashboard'))
+
+    try:
+        stats = import_data(payload, current_app.config['UPLOAD_FOLDER'])
+    except BackupError as error:
+        db.session.rollback()
+        await flash(f'Ошибка импорта: {error}', 'danger')
+        return redirect(url_for('admin.dashboard'))
+    except Exception:  # noqa: BLE001
+        db.session.rollback()
+        current_app.logger.exception('Ошибка при импорте данных из JSON')
+        await flash('Не удалось импортировать данные из файла.', 'danger')
+        return redirect(url_for('admin.dashboard'))
+
+    if current_username:
+        imported_user = User.query.filter_by(username=current_username).first()
+        if imported_user is not None:
+            session['user_id'] = imported_user.id
+            session.permanent = True
+            await flash(
+                'Импорт выполнен: '
+                f'услуг — {stats["services"]}, навыков — {stats["specializations"]}, '
+                f'проектов — {stats["projects"]}, скриншотов — {stats["screenshots"]}.',
+                'success',
+            )
+            return redirect(url_for('admin.dashboard'))
+
+    session.pop('user_id', None)
+    await flash(
+        'Данные импортированы. Войдите в админ-панель заново.',
+        'warning',
+    )
+    return redirect(url_for('admin.login'))
 
 
 # --------------------------------------------------------------------------- #
